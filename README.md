@@ -24,7 +24,11 @@ Telegram bot for convening participants in groups.
 
 4. Start:
 
-   `venv\Scripts\python.exe zazyvala\main.py`
+   From the project root: `venv\Scripts\python.exe zazyvala\main.py`
+
+   Direct execution from the package directory also works:
+   `cd zazyvala`
+   `..\venv\Scripts\python.exe main.py`
 
 The SQLite database `users.db` is created automatically.
 

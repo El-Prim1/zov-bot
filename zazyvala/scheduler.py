@@ -38,10 +38,19 @@ def _send_weekly_reminders(bot):
 
 def start_scheduler(bot):
     scheduler = BackgroundScheduler()
+    weekday = {
+        "monday": "mon",
+        "tuesday": "tue",
+        "wednesday": "wed",
+        "thursday": "thu",
+        "friday": "fri",
+        "saturday": "sat",
+        "sunday": "sun",
+    }.get(WEEKLY_REMINDER_DAY.lower(), WEEKLY_REMINDER_DAY)
     scheduler.add_job(
         _send_weekly_reminders,
         "cron",
-        day_of_week=WEEKLY_REMINDER_DAY,
+        day_of_week=weekday,
         hour=WEEKLY_REMINDER_HOUR,
         minute=0,
         args=[bot],
