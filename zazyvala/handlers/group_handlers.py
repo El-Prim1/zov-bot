@@ -1,0 +1,223 @@
+import logging
+import time
+
+from telebot import types
+
+from zazyvala.database import repositories
+from zazyvala.services.convene_service import convene, stop_convene
+from zazyvala.services.mute_service import clear_mute_on_message
+from zazyvala.services.mute_service import set_per_chat_mute
+from zazyvala.utils.helpers import is_admin
+
+
+logger = logging.getLogger("zazyvala")
+BOT_USER_ID = None
+
+
+def register_group_handlers(bot):
+    bot.set_my_commands(
+        [
+            types.BotCommand("zov", "Convene"),
+            types.BotCommand("zovstop", "Stop convene"),
+            types.BotCommand("zovusers", "Participant count"),
+            types.BotCommand("unzov", "Mute for 1 hour"),
+            types.BotCommand("unzov_all", "Global mute"),
+            types.BotCommand("zovsettings", "Settings"),
+            types.BotCommand("zovhelp", "Help"),
+        ]
+    )
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        content_types=[
+            "text",
+            "photo",
+            "video",
+            "sticker",
+            "voice",
+            "document",
+            "animation",
+            "audio",
+            "video_note",
+        ],
+    )
+    def collect_group_message(message):
+        if not message.from_user or message.from_user.is_bot:
+            return
+        chat_id = message.chat.id
+        user = message.from_user
+        clear_mute_on_message(chat_id, user.id)
+        repositories.add_or_update_user(
+            chat_id,
+            user.id,
+            user.username,
+            user.first_name or str(user.id),
+        )
+
+        raw_text = (message.text or "").strip()
+        text = raw_text.lower()
+        if text == "uchastniki":
+            count_users(bot, message)
+        elif text == "zovstop":
+            stop(bot, message)
+        elif text == "sbor":
+            convene(bot, message)
+        elif text.startswith("sbor "):
+            convene(bot, message, raw_text[5:].strip() or None)
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["zov"],
+    )
+    def zov_command(message):
+        parts = (message.text or "").strip().split(maxsplit=1)
+        reason = parts[1].strip() if len(parts) > 1 else None
+        convene(bot, message, reason)
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["zovstop"],
+    )
+    def zovstop_command(message):
+        stop(bot, message)
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["zovusers"],
+    )
+    def zovusers_command(message):
+        count_users(bot, message)
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["unzov"],
+    )
+    def unzov_command(message):
+        set_per_chat_mute(message.chat.id, message.from_user.id)
+        logger.info(
+            "Per-chat mute set for user %s in chat %s",
+            message.from_user.id,
+            message.chat.id,
+        )
+        try:
+            bot.reply_to(
+                message,
+                "Ok, won't call you for 1 hour. Wrote a message - you'll come back earlier.",
+            )
+        except Exception:
+            logger.exception("Failed to send per-chat mute confirmation")
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["unzov_all"],
+    )
+    def unzov_all_in_group(message):
+        try:
+            bot.reply_to(
+                message,
+                "Global mute is enabled only in DM with the bot",
+            )
+        except Exception:
+            logger.exception("Failed to send group global mute error")
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["zovsettings"],
+    )
+    def zovsettings_in_group(message):
+        try:
+            bot.reply_to(
+                message,
+                "Settings are only in DM with the bot",
+            )
+        except Exception:
+            logger.exception("Failed to send group settings error")
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        content_types=["new_chat_members"],
+    )
+    def new_chat_members(message):
+        for member in message.new_chat_members:
+            if member.is_bot:
+                try:
+                    bot_user_id = bot.get_me().id
+                except Exception:
+                    logger.exception("Failed to get bot user ID")
+                    bot_user_id = None
+                if member.id == bot_user_id:
+                    try:
+                        bot.send_message(
+                            message.chat.id,
+                            "Hi! I'm Zazyvala. I collect everyone who writes in the chat "
+                            "and call them on admin command. Commands: /zov - convene, "
+                            "/zovstop - stop, /zovusers - how many of us, "
+                            "/unzov - don't call me for 1 hour. Settings and DM convene "
+                            "- in DM with me: write me /start",
+                            disable_web_page_preview=True,
+                        )
+                    except Exception:
+                        logger.exception("Failed to send welcome message")
+                continue
+            repositories.add_or_update_user(
+                message.chat.id,
+                member.id,
+                member.username,
+                member.first_name or str(member.id),
+            )
+            logger.info(
+                "User added from new_chat_members: %s in chat %s",
+                member.id,
+                message.chat.id,
+            )
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["start"],
+    )
+    def start_in_group(message):
+        try:
+            bot.reply_to(
+                message,
+                "Settings are only in DM with me, write me /start",
+            )
+        except Exception:
+            logger.exception("Failed to send group /start response")
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        content_types=["left_chat_member"],
+    )
+    def left_chat_member(message):
+        member = message.left_chat_member
+        if member and not member.is_bot:
+            repositories.remove_user(message.chat.id, member.id)
+
+
+def count_users(bot, message):
+    try:
+        count = repositories.get_user_count(message.chat.id)
+        bot.reply_to(
+            message,
+            "Participants in the database: {0}".format(count),
+        )
+    except Exception:
+        logger.exception("Failed to send participant count")
+
+
+def stop(bot, message):
+    chat_id = message.chat.id
+    user_id = message.from_user.id
+    if not is_admin(bot, chat_id, user_id):
+        try:
+            bot.reply_to(message, "Convene is available only to admins")
+        except Exception:
+            logger.exception("Failed to send stop admin error")
+        return
+
+    result = stop_convene(chat_id, bot, user_id)
+    if result == "inactive":
+        try:
+            bot.reply_to(message, "No convene is running now")
+        except Exception:
+            logger.exception("Failed to send inactive convene error")
