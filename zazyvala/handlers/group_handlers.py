@@ -17,6 +17,7 @@ BOT_USER_ID = None
 def register_group_handlers(bot):
     bot.set_my_commands(
         [
+            types.BotCommand("start", "Start"),
             types.BotCommand("zov", "Convene"),
             types.BotCommand("zovstop", "Stop convene"),
             types.BotCommand("zovusers", "Participant count"),
@@ -40,6 +41,9 @@ def register_group_handlers(bot):
             "audio",
             "video_note",
         ],
+        func=lambda message: not (
+            message.text and message.text.lstrip().startswith("/")
+        ),
     )
     def collect_group_message(message):
         if not message.from_user or message.from_user.is_bot:
