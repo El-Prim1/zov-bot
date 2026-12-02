@@ -5,7 +5,7 @@ from zazyvala.config import DB_PATH
 
 
 def get_connection():
-    db_file = Path(__file__).resolve().parent.parent / DB_PATH
+    db_file = Path(__file__).resolve().parents[2] / DB_PATH
     db_file.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(str(db_file), timeout=30)
     connection.row_factory = sqlite3.Row
