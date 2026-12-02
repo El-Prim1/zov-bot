@@ -1,0 +1,172 @@
+import time
+
+from zazyvala.database.db import get_connection
+
+
+def add_or_update_user(chat_id, user_id, username, first_name):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO users (
+                chat_id, user_id, username, first_name, last_seen, mode, muted_until
+            ) VALUES (?, ?, ?, ?, ?, 'both', 0)
+            ON CONFLICT(chat_id, user_id) DO UPDATE SET
+                username = excluded.username,
+                first_name = excluded.first_name,
+                last_seen = excluded.last_seen
+            """,
+            (chat_id, user_id, username or None, first_name, int(time.time())),
+        )
+
+
+def remove_user(chat_id, user_id):
+    with get_connection() as connection:
+        connection.execute(
+            "DELETE FROM users WHERE chat_id = ? AND user_id = ?",
+            (chat_id, user_id),
+        )
+
+
+def get_users_for_chat(chat_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT chat_id, user_id, username, first_name, last_seen, mode, muted_until
+            FROM users
+            WHERE chat_id = ?
+            ORDER BY last_seen ASC, user_id ASC
+            """,
+            (chat_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_user_chats(user_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT chat_id, mode, muted_until
+            FROM users
+            WHERE user_id = ?
+            ORDER BY chat_id ASC
+            """,
+            (user_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_user_count(chat_id):
+    with get_connection() as connection:
+        return connection.execute(
+            "SELECT COUNT(*) FROM users WHERE chat_id = ?",
+            (chat_id,),
+        ).fetchone()[0]
+
+
+def set_user_mode(chat_id, user_id, mode):
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE users SET mode = ? WHERE chat_id = ? AND user_id = ?",
+            (mode, chat_id, user_id),
+        )
+
+
+def get_user_mode(chat_id, user_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT mode FROM users WHERE chat_id = ? AND user_id = ?",
+            (chat_id, user_id),
+        ).fetchone()
+    return row["mode"] if row else "both"
+
+
+def set_mute(chat_id, user_id, muted_until):
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE users SET muted_until = ? WHERE chat_id = ? AND user_id = ?",
+            (muted_until, chat_id, user_id),
+        )
+
+
+def get_mute(chat_id, user_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT muted_until FROM users WHERE chat_id = ? AND user_id = ?",
+            (chat_id, user_id),
+        ).fetchone()
+    return row["muted_until"] if row else 0
+
+
+def clear_mute(chat_id, user_id):
+    set_mute(chat_id, user_id, 0)
+
+
+def set_global_mute(user_id, muted_until):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO global_mutes (user_id, muted_until)
+            VALUES (?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET muted_until = excluded.muted_until
+            """,
+            (user_id, muted_until),
+        )
+
+
+def get_global_mute(user_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT muted_until FROM global_mutes WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+    return row["muted_until"] if row else 0
+
+
+def clear_global_mute(user_id):
+    with get_connection() as connection:
+        connection.execute(
+            "DELETE FROM global_mutes WHERE user_id = ?",
+            (user_id,),
+        )
+
+
+def add_dm_user(user_id):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO dm_users (user_id, dm_enabled)
+            VALUES (?, 1)
+            ON CONFLICT(user_id) DO UPDATE SET dm_enabled = 1
+            """,
+            (user_id,),
+        )
+
+
+def get_dm_user_ids():
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT user_id FROM dm_users WHERE dm_enabled = 1"
+        ).fetchall()
+    return [row["user_id"] for row in rows]
+
+
+def get_convene_cooldown(chat_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT last_convene_at FROM convene_cooldown WHERE chat_id = ?",
+            (chat_id,),
+        ).fetchone()
+    return row["last_convene_at"] if row else 0
+
+
+def set_convene_cooldown(chat_id, last_convene_at):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO convene_cooldown (chat_id, last_convene_at)
+            VALUES (?, ?)
+            ON CONFLICT(chat_id) DO UPDATE SET
+                last_convene_at = excluded.last_convene_at
+            """,
+            (chat_id, last_convene_at),
+        )
