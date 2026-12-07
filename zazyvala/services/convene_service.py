@@ -75,12 +75,18 @@ def convene(bot, message, reason=None):
     repositories.set_convene_cooldown(chat_id, now)
     chat_state = {"active": True, "stopped": False}
     state[chat_id] = chat_state
-    users = repositories.get_users_for_chat(chat_id)
-    users = [
+    all_users = repositories.get_users_for_chat(chat_id)
+    group_users = [
         user
-        for user in users
+        for user in all_users
         if not is_muted(chat_id, user["user_id"])
         and user["mode"] != "dm_only"
+    ]
+    dm_users = [
+        user
+        for user in all_users
+        if not is_muted(chat_id, user["user_id"])
+        and user["mode"] != "chat_only"
     ]
 
     logger.info(
@@ -90,7 +96,7 @@ def convene(bot, message, reason=None):
         repositories.get_user_count(chat_id),
     )
 
-    if not users:
+    if not group_users:
         try:
             bot.send_message(
                 chat_id,
@@ -101,10 +107,9 @@ def convene(bot, message, reason=None):
             logger.exception("Failed to send empty convene result")
         chat_state["active"] = False
     else:
-        all_users = repositories.get_users_for_chat(chat_id)
         chunks = [
-            users[index:index + CHUNK_SIZE]
-            for index in range(0, len(users), CHUNK_SIZE)
+            group_users[index:index + CHUNK_SIZE]
+            for index in range(0, len(group_users), CHUNK_SIZE)
         ]
 
         for chunk in chunks:
@@ -172,10 +177,10 @@ def convene(bot, message, reason=None):
             time.sleep(random.uniform(CHUNK_DELAY_MIN, CHUNK_DELAY_MAX))
 
         chat_state["active"] = False
-        send_dm(
-            bot,
-            chat_id,
-            message.chat.title or str(chat_id),
-            reason,
-            all_users,
-        )
+    send_dm(
+        bot,
+        chat_id,
+        message.chat.title or str(chat_id),
+        reason,
+        dm_users,
+    )

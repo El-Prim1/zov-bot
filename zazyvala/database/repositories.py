@@ -145,7 +145,7 @@ def add_dm_user(user_id):
 def get_dm_user_ids():
     with get_connection() as connection:
         rows = connection.execute(
-            "SELECT user_id FROM dm_users WHERE dm_enabled = 1"
+            "SELECT user_id FROM dm_users"
         ).fetchall()
     return [row["user_id"] for row in rows]
 
