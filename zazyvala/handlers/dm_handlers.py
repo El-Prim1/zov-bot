@@ -50,7 +50,7 @@ def register_dm_handlers(bot):
     )
     def settings(message):
         user_id = message.from_user.id
-        text = build_settings_text(user_id)
+        text = build_settings_text(user_id, bot)
         if not text:
             text = "You have no chats yet."
             keyboard = None

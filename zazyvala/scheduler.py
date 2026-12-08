@@ -19,7 +19,7 @@ def _send_weekly_reminders(bot):
         chats = repositories.get_user_chats(user_id)
         if not chats:
             continue
-        text = build_settings_text(user_id)
+        text = build_settings_text(user_id, bot)
         if not text:
             continue
         try:
