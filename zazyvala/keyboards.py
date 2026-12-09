@@ -46,7 +46,7 @@ def back_to_menu_keyboard():
 def chat_list_keyboard(user_chats):
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     for chat in user_chats:
-        mode_name = MODE_NAMES.get(chat["mode"], "Everywhere")
+        mode_name = MODE_NAMES.get(chat["mode"], "Везде")
         suffix = " — {0}".format(mode_name)
         title = chat["title"][: 64 - len(suffix)]
         keyboard.row(
@@ -67,7 +67,7 @@ def chat_list_keyboard(user_chats):
 def chat_detail_keyboard(chat_id):
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     for mode, label in (
-        ("both", "Everywhere"),
+        ("both", "Везде"),
         ("dm_only", "Only DM"),
         ("chat_only", "Only in chat"),
     ):
@@ -160,7 +160,7 @@ def settings_keyboard(user_chats, include_back=False):
         mode = chat["mode"]
         keyboard.row(
             types.InlineKeyboardButton(
-                "Everywhere",
+                "Везде",
                 callback_data="mode:both:{0}".format(chat_id),
             ),
             types.InlineKeyboardButton(

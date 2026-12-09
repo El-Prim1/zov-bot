@@ -11,23 +11,23 @@ logger = logging.getLogger("zazyvala")
 
 
 MODE_NAMES = {
-    "both": "Everywhere",
-    "dm_only": "Only DM",
-    "chat_only": "Only in chat",
+    "both": "Везде",
+    "dm_only": "Только лс",
+    "chat_only": "Только в чате",
 }
 
 
 def build_settings_text(user_id, bot):
     chats = repositories.get_user_chats(user_id)
     now = int(time.time())
-    lines = ["Your convene settings:"]
+    lines = ["Твои настройки:"]
     if not chats:
         return None
 
     for chat in chats:
         chat_id = chat["chat_id"]
         chat_title = get_chat_title(bot, chat_id)
-        mode_name = MODE_NAMES.get(chat["mode"], "Everywhere")
+        mode_name = MODE_NAMES.get(chat["mode"], "Везде")
         muted_until = chat["muted_until"]
         line = "• {0} — {1}".format(chat_title, mode_name)
         if muted_until > now:
@@ -40,14 +40,14 @@ def build_settings_text(user_id, bot):
 
 def get_chat_title(bot, chat_id):
     try:
-        return bot.get_chat(chat_id).title or "Chat unavailable"
+        return bot.get_chat(chat_id).title or "Чат не доступен"
     except apihelper.ApiTelegramException as exc:
         logger.warning(
             "Failed to get title for chat %s: %s",
             chat_id,
             exc,
         )
-        return "Chat unavailable"
+        return "Чат не доступен"
 
 
 def get_user_chats_with_titles(user_id, bot):
@@ -74,8 +74,8 @@ def build_main_menu_text(user_id):
         else sum(chat["muted_until"] > now for chat in chats)
     )
     return (
-        "Zazyvala — main menu 👋\n\n"
-        "You are here: mode 'calling everywhere'\n"
-        "Chats with you: {0} | Muted: {1}\n\n"
-        "Choose what to do:"
+        "Zazyvala — главное меню 👋\n\n"
+        "Вы здесь: режим «зазывала везде»\n"
+        "Чаты с вами: {0} | Отключены: {1}\n\n"
+        "Выберите действие:"
     ).format(len(chats), muted_count)

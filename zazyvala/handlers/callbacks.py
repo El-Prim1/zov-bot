@@ -21,8 +21,8 @@ from zazyvala.services.settings_service import (
 
 logger = logging.getLogger("zazyvala")
 HELP_CONTACT_TEXT = (
-    "Found a bug? Have an idea? Write to developer: @sk1nheady. "
-    "I will try to answer as soon as possible."
+   "Нашли ошибку? Есть идея? Пишите разработчику: @sk1nheady."
+    "Постараюсь ответить как можно скорее."
 )
 
 
@@ -40,7 +40,7 @@ def register_callbacks(bot):
             if call.message.chat.type != "private":
                 bot.answer_callback_query(
                     call.id,
-                    "Menu is only in DM with the bot",
+                    "Меню доступно только в личных сообщениях",
                     show_alert=True,
                 )
                 return
@@ -57,7 +57,7 @@ def register_callbacks(bot):
                 keyboard = main_menu_keyboard()
             elif action == "chats":
                 chats = get_user_chats_with_titles(user_id, bot)
-                text = "Choose a chat:" if chats else "You have no chats yet."
+                text = "Выбери чат:" if chats else "У тебя еще нет чатов."
                 keyboard = chat_list_keyboard(chats)
             elif action == "chat" and len(parts) == 3:
                 selected_chat_id = _parse_chat_id(parts[2])
@@ -68,13 +68,13 @@ def register_callbacks(bot):
                 )
                 if selected_chat is None:
                     chats = get_user_chats_with_titles(user_id, bot)
-                    text = "Choose a chat:" if chats else "You have no chats yet."
+                    text = "Выбери чат:" if chats else "У тебя еще нет чатов."
                     keyboard = chat_list_keyboard(chats)
-                    answer_text = "Chat not found"
+                    answer_text = "Чат не найден."
                 else:
-                    text = "{0} / Current: {1}".format(
+                    text = "{0} / Текущий: {1}".format(
                         selected_chat["title"],
-                        MODE_NAMES.get(selected_chat["mode"], "Everywhere"),
+                        MODE_NAMES.get(selected_chat["mode"], "Везде"),
                     )
                     keyboard = chat_detail_keyboard(selected_chat_id)
             elif action == "mode" and len(parts) == 4:
@@ -86,16 +86,16 @@ def register_callbacks(bot):
                     else None
                 )
                 if mode not in MODE_NAMES or selected_chat is None:
-                    bot.answer_callback_query(call.id, "Chat or mode not found")
+                    bot.answer_callback_query(call.id, "Чат или режим не найден")
                     return
                 repositories.set_user_mode(selected_chat_id, user_id, mode)
                 selected_chat["mode"] = mode
-                text = "{0} / Current: {1}".format(
+                text = "{0} / Текущий: {1}".format(
                     selected_chat["title"],
                     MODE_NAMES[mode],
                 )
                 keyboard = chat_detail_keyboard(selected_chat_id)
-                answer_text = "Done: mode changed"
+                answer_text = "Установлен новый режим."
             elif action == "mute_chat" and len(parts) == 3:
                 selected_chat_id = _parse_chat_id(parts[2])
                 selected_chat = (
@@ -104,33 +104,33 @@ def register_callbacks(bot):
                     else None
                 )
                 if selected_chat is None:
-                    bot.answer_callback_query(call.id, "Chat not found")
+                    bot.answer_callback_query(call.id, "Чат не найден")
                     return
                 set_per_chat_mute(selected_chat_id, user_id)
-                text = "{0} / Current: {1}\nMuted here for 1 hour.".format(
+                text = "{0} / Текущий: {1}\nНе звать здесь 1 час.".format(
                     selected_chat["title"],
-                    MODE_NAMES.get(selected_chat["mode"], "Everywhere"),
+                    MODE_NAMES.get(selected_chat["mode"], "Везде"),
                 )
                 keyboard = chat_detail_keyboard(selected_chat_id)
-                answer_text = "Won't call you here for 1 hour"
+                answer_text = "Не буду звать тебя здесь 1 час"
             elif action == "mute":
-                text = "Pause for 1 hour everywhere?"
+                text = "Сделать паузу на 1 час повсюду?"
                 keyboard = global_mute_confirmation_keyboard()
             elif action == "mute_yes":
                 set_global_mute(user_id)
                 text = (
-                    "Ok, silent for 1 hour everywhere. "
-                    "Write in any chat to come back earlier."
+                    "Окей, на 1 час — полная тишина везде. "
+                    "Если захотите вернуться раньше — напишите в любой чат."
                 )
                 keyboard = back_to_menu_keyboard()
             elif action == "settings":
-                text = "For now only chat modes are here."
+                text = "Пока что здесь доступны только режимы чата."
                 keyboard = settings_placeholder_keyboard()
             elif action == "help":
                 text = HELP_CONTACT_TEXT
                 keyboard = back_to_menu_keyboard()
             else:
-                bot.answer_callback_query(call.id, "Unknown menu action")
+                bot.answer_callback_query(call.id, "Неизвестное действие")
                 return
 
             bot.answer_callback_query(call.id, answer_text)
@@ -153,11 +153,11 @@ def register_callbacks(bot):
             repositories.set_user_mode(chat_id, user_id, mode)
             bot.answer_callback_query(
                 call.id,
-                "Done: mode changed",
+                "Установлен новый режим.",
             )
             bot.edit_message_text(
                 call.message.text
-                + "\n\nCurrent mode for this chat: {0}.".format(MODE_NAMES[mode]),
+                + "\n\nТекущий режим для чата: {0}.".format(MODE_NAMES[mode]),
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,
                 reply_markup=call.message.reply_markup,
@@ -181,11 +181,11 @@ def register_callbacks(bot):
             set_per_chat_mute(chat_id, user_id)
             bot.answer_callback_query(
                 call.id,
-                "Done: won't call you for 1 hour",
+                "Не буду звать тебя 1 час",
             )
             bot.edit_message_text(
                 call.message.text
-                + "\n\nMuted for 1 hour in this chat.",
+                + "\nВ этом чате ты отключен на 1 час.",
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,
                 reply_markup=call.message.reply_markup,
@@ -201,11 +201,11 @@ def register_callbacks(bot):
             set_global_mute(call.from_user.id)
             bot.answer_callback_query(
                 call.id,
-                "Done: won't call you anywhere for 1 hour",
+                "Не буду звать тебя нигде 1 час",
             )
             bot.edit_message_text(
                 call.message.text
-                + "\n\nMuted everywhere for 1 hour.",
+                + "\nВы отключены на 1 час везде.",
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,
                 reply_markup=call.message.reply_markup,
