@@ -77,6 +77,7 @@ def register_dm_handlers(bot):
                 text,
                 reply_markup=keyboard,
                 disable_web_page_preview=True,
+                parse_mode="HTML"
             )
         except Exception:
             logger.exception("Failed to send settings")

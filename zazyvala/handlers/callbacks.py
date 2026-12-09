@@ -21,7 +21,7 @@ from zazyvala.services.settings_service import (
 
 logger = logging.getLogger("zazyvala")
 HELP_CONTACT_TEXT = (
-   "Нашли ошибку? Есть идея? Пишите разработчику: @sk1nheady."
+   "Нашли ошибку? Есть идея? Пишите разработчику: @sk1nheady. "
     "Постараюсь ответить как можно скорее."
 )
 

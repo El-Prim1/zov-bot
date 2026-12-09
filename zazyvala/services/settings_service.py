@@ -1,5 +1,6 @@
 import logging
 import time
+import html
 from datetime import datetime
 
 from telebot import apihelper
@@ -26,10 +27,10 @@ def build_settings_text(user_id, bot):
 
     for chat in chats:
         chat_id = chat["chat_id"]
-        chat_title = get_chat_title(bot, chat_id)
+        chat_title = html.escape(get_chat_title(bot, chat_id))
         mode_name = MODE_NAMES.get(chat["mode"], "Везде")
         muted_until = chat["muted_until"]
-        line = "• {0} — {1}".format(chat_title, mode_name)
+        line = "<blockquote>• {0} — {1}</blockquote>".format(chat_title, mode_name)
         if muted_until > now:
             line += ", muted until {0}".format(
                 datetime.fromtimestamp(muted_until).strftime("%H:%M")
@@ -74,7 +75,7 @@ def build_main_menu_text(user_id):
         else sum(chat["muted_until"] > now for chat in chats)
     )
     return (
-        "Zazyvala — главное меню 👋\n\n"
+        "ZovBot — главное меню 👋\n\n"
         "Вы здесь: режим «зазывала везде»\n"
         "Чаты с вами: {0} | Отключены: {1}\n\n"
         "Выберите действие:"
