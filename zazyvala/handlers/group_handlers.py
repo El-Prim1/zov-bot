@@ -23,6 +23,7 @@ def register_group_handlers(bot):
             types.BotCommand("zovusers", "Participant count"),
             types.BotCommand("unzov", "Mute for 1 hour"),
             types.BotCommand("unzov_all", "Global mute"),
+            types.BotCommand("menu", "Main menu (DM only)"),
             types.BotCommand("zovsettings", "Settings"),
             types.BotCommand("zovhelp", "Help"),
         ]
@@ -136,6 +137,19 @@ def register_group_handlers(bot):
             )
         except Exception:
             logger.exception("Failed to send group settings error")
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["menu"],
+    )
+    def menu_in_group(message):
+        try:
+            bot.reply_to(
+                message,
+                "Menu is only in DM with the bot",
+            )
+        except Exception:
+            logger.exception("Failed to send group menu error")
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],

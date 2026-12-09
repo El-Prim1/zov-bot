@@ -3,8 +3,11 @@ import logging
 from telebot import types
 
 from zazyvala.database import repositories
-from zazyvala.keyboards import settings_keyboard
-from zazyvala.services.settings_service import build_settings_text
+from zazyvala.keyboards import main_menu_keyboard, settings_keyboard
+from zazyvala.services.settings_service import (
+    build_main_menu_text,
+    build_settings_text,
+)
 from zazyvala.services.mute_service import set_global_mute
 
 
@@ -35,14 +38,25 @@ def register_dm_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Hi! I'm Zazyvala. When admin in group starts convene, "
-                "I will write you both in group and in DM (duplicate). "
-                "Settings - /zovsettings. Help - /zovhelp. "
-                "To mute everywhere for 1 hour - /unzov_all. "
-                "To mute for 1 hour in a specific chat - /unzov in that chat.",
+                build_main_menu_text(message.from_user.id),
+                reply_markup=main_menu_keyboard(),
             )
         except Exception:
             logger.exception("Failed to send /start response")
+
+    @bot.message_handler(
+        chat_types=["private"],
+        commands=["menu"],
+    )
+    def menu(message):
+        try:
+            bot.reply_to(
+                message,
+                build_main_menu_text(message.from_user.id),
+                reply_markup=main_menu_keyboard(),
+            )
+        except Exception:
+            logger.exception("Failed to send /menu response")
 
     @bot.message_handler(
         chat_types=["private"],
@@ -53,9 +67,10 @@ def register_dm_handlers(bot):
         text = build_settings_text(user_id, bot)
         if not text:
             text = "You have no chats yet."
-            keyboard = None
-        else:
-            keyboard = settings_keyboard(repositories.get_user_chats(user_id))
+        keyboard = settings_keyboard(
+            repositories.get_user_chats(user_id),
+            include_back=True,
+        )
         try:
             bot.reply_to(
                 message,
