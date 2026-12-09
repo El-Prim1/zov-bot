@@ -8,12 +8,14 @@ from zazyvala.keyboards import (
     chat_list_keyboard,
     global_mute_confirmation_keyboard,
     main_menu_keyboard,
+    chats_menu_keyboard,
     settings_placeholder_keyboard,
 )
 from zazyvala.services.mute_service import set_per_chat_mute, set_global_mute
 from zazyvala.services.settings_service import (
     MODE_NAMES,
     SETTINGS_TEXT,
+    build_chats_menu_text,
     build_main_menu_text,
     get_user_chat_with_title,
     get_user_chats_with_titles,
@@ -57,9 +59,8 @@ def register_callbacks(bot):
                 text = build_main_menu_text(user_id)
                 keyboard = main_menu_keyboard()
             elif action == "chats":
-                chats = get_user_chats_with_titles(user_id, bot)
-                text = "Выбери чат:" if chats else "У тебя еще нет чатов."
-                keyboard = chat_list_keyboard(chats)
+                text = build_chats_menu_text(user_id, bot)
+                keyboard = chats_menu_keyboard(user_id, bot)
             elif action == "chat" and len(parts) == 3:
                 selected_chat_id = _parse_chat_id(parts[2])
                 selected_chat = (
@@ -90,12 +91,8 @@ def register_callbacks(bot):
                     bot.answer_callback_query(call.id, "Чат или режим не найден")
                     return
                 repositories.set_user_mode(selected_chat_id, user_id, mode)
-                selected_chat["mode"] = mode
-                text = "{0} / Текущий: {1}".format(
-                    selected_chat["title"],
-                    MODE_NAMES[mode],
-                )
-                keyboard = chat_detail_keyboard(selected_chat_id)
+                text = build_chats_menu_text(user_id, bot)
+                keyboard = chats_menu_keyboard(user_id, bot)
                 answer_text = "Установлен новый режим."
             elif action == "mute_chat" and len(parts) == 3:
                 selected_chat_id = _parse_chat_id(parts[2])

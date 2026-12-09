@@ -40,6 +40,5 @@ The SQLite database `users.db` is created automatically.
 - `/unzov` - mute for 1 hour in the current chat
 - `/unzov_all` - global mute from DM
 - `/zovsettings` - settings in DM
-- `/zovhelp` - help
 
 Text commands in groups: `sbor`, `zovstop`, `uchastniki`.

@@ -20,7 +20,6 @@ COMMANDS_TEXT = (
     "/zovstop — остановить созыв\n"
     "/zovusers — узнать количество участников в чате\n"
     "/unzov — не звать меня 1 час в этом чате\n"
-    "/zovhelp — помощь\n"
     "/zovcommands — этот список\n\n"
     "Текстовые команды в группах работают так же, как команды со слэшем:\n"
     "Сбор/зов — начать созыв. Пример: Sbor встреча в 20:00\n"
@@ -36,7 +35,6 @@ def register_group_handlers(bot):
             types.BotCommand("zovstop", "Остановить созыв"),
             types.BotCommand("zovusers", "Количество участников"),
             types.BotCommand("unzov", "Не звать 1 час в чате"),
-            types.BotCommand("zovhelp", "Помощь"),
             types.BotCommand("zovcommands", "Список команд"),
         ],
         scope=types.BotCommandScopeAllGroupChats(),

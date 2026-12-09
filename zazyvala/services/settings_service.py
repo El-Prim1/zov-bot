@@ -13,7 +13,7 @@ logger = logging.getLogger("zazyvala")
 
 MODE_NAMES = {
     "both": "Везде",
-    "dm_only": "Только лс",
+    "dm_only": "Только ЛС",
     "chat_only": "Только в чате",
 }
 
@@ -67,6 +67,22 @@ def get_user_chat_with_title(user_id, chat_id, bot):
     return None
 
 
+def build_chats_menu_text(user_id, bot):
+    chats = get_user_chats_with_titles(user_id, bot)
+    if not chats:
+        return "У тебя пока нет чатов."
+
+    lines = ["Твои чаты и режимы:"]
+    for chat in chats:
+        lines.append(
+            "{0} — Режим: {1}".format(
+                chat["title"],
+                MODE_NAMES.get(chat["mode"], "Везде"),
+            )
+        )
+    return "\n".join(lines)
+
+
 def build_main_menu_text(user_id):
     chats = repositories.get_user_chats(user_id)
     now = int(time.time())
@@ -77,7 +93,14 @@ def build_main_menu_text(user_id):
         else sum(chat["muted_until"] > now for chat in chats)
     )
     return (
-        "ZovBot — главное меню 👋\n\n"
-        "Чатов с вами: {0} | Отключены: {1}\n\n"
-        "Выберите действие:"
-    ).format(len(chats), muted_count)
+        "Привет! Я ZovBot 👋\n"
+        "Я собираю людей в группах, чтобы никто не пропускал сбор.\n\n"
+
+        "Что я умею:\n\n"
+        "📣 Созыв в группе — админ пишет Сбор + причина, я зову всех по 5 человек\n\n"
+        "💌 Дубль в ЛС — если ты нажал /start, сбор придет и сюда\n\n"
+        "⚙️ Режимы на каждый чат — Везде, Только ЛС, Только в чате\n\n"
+        "🔕 Не звать 1 час — ставишь паузу, я тебя не трогаю\n\n"
+
+        "Настрой, где тебя звать, кнопками ниже 👇"
+    )

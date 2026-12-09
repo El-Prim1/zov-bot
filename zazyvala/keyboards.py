@@ -64,6 +64,56 @@ def chat_list_keyboard(user_chats):
     return keyboard
 
 
+def chats_menu_keyboard(user_id, bot):
+    from zazyvala.services.settings_service import get_user_chats_with_titles
+
+    user_chats = get_user_chats_with_titles(user_id, bot)
+    keyboard = types.InlineKeyboardMarkup(row_width=3)
+    for chat in user_chats:
+        chat_id = chat["chat_id"]
+        mode_name = MODE_NAMES.get(chat["mode"], "Везде")
+        title = chat["title"][: 64 - len(mode_name) - 11]
+        keyboard.row(
+            types.InlineKeyboardButton(
+                "{0} — Режим: {1}".format(title, mode_name),
+                callback_data="menu:chat:{0}".format(chat_id),
+            )
+        )
+        keyboard.row(
+            types.InlineKeyboardButton(
+                "Везде",
+                callback_data="menu:mode:both:{0}".format(chat_id),
+            ),
+            types.InlineKeyboardButton(
+                "Только ЛС",
+                callback_data="menu:mode:dm_only:{0}".format(chat_id),
+            ),
+            types.InlineKeyboardButton(
+                "Только в чате",
+                callback_data="menu:mode:chat_only:{0}".format(chat_id),
+            ),
+        )
+    keyboard.row(
+        types.InlineKeyboardButton(
+            "😴 Не звать меня 1 час",
+            callback_data="menu:mute",
+        )
+    )
+    keyboard.row(
+        types.InlineKeyboardButton(
+            "⚙️ Настройки",
+            callback_data="menu:settings",
+        )
+    )
+    keyboard.row(
+        types.InlineKeyboardButton(
+            "❓ Помощь",
+            callback_data="menu:help",
+        )
+    )
+    return keyboard
+
+
 def chat_detail_keyboard(chat_id):
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     for mode, label in (
