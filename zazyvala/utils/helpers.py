@@ -24,5 +24,5 @@ def is_admin(bot, chat_id, user_id):
 def build_convene_text(reason, mentions):
     mentions_text = " ".join(mentions)
     if reason:
-        return "Sbor: {0}\n{1}".format(reason, mentions_text)
+        return "{0}\n{1}".format(reason, mentions_text)
     return mentions_text

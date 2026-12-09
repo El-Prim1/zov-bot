@@ -22,8 +22,8 @@ def decide_who_gets_dm(chat_id, user_id):
 
 def build_dm_text(chat_title, reason):
     if reason:
-        return 'Sbor in chat «{0}»: {1}'.format(chat_title, reason)
-    return 'Sbor in chat «{0}»'.format(chat_title)
+        return 'Тебя зовут в чате «{0}»:\nПричина: {1}'.format(chat_title, reason)
+    return 'Тебя зовут в чате «{0}»'.format(chat_title)
 
 
 def send_dm(bot, chat_id, chat_title, reason, users):

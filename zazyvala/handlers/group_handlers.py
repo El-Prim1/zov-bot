@@ -61,13 +61,13 @@ def register_group_handlers(bot):
 
         raw_text = (message.text or "").strip()
         text = raw_text.lower()
-        if text == "uchastniki":
+        if text == "участники":
             count_users(bot, message)
-        elif text == "zovstop":
+        elif text == "зовстоп":
             stop(bot, message)
-        elif text == "sbor":
+        elif text == "сбор" or text == "зов":
             convene(bot, message)
-        elif text.startswith("sbor "):
+        elif text.startswith("сбор") or text.startswith("зов"):
             convene(bot, message, raw_text[5:].strip() or None)
 
     @bot.message_handler(
@@ -107,7 +107,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Ok, won't call you for 1 hour. Wrote a message - you'll come back earlier.",
+                "Ладно, не буду звать тебя в течение часа. Написал сообщение — вернёшься пораньше.",
             )
         except Exception:
             logger.exception("Failed to send per-chat mute confirmation")
@@ -120,7 +120,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Global mute is enabled only in DM with the bot",
+                "Глобальный мьют настраивается только в личных сообщениях с ботом",
             )
         except Exception:
             logger.exception("Failed to send group global mute error")
@@ -133,7 +133,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Settings are only in DM with the bot",
+                "Настройки доступны только в личных сообщениях с ботом",
             )
         except Exception:
             logger.exception("Failed to send group settings error")
@@ -146,7 +146,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Menu is only in DM with the bot",
+                "Меню доступно только в личных сообщениях с ботом",
             )
         except Exception:
             logger.exception("Failed to send group menu error")
@@ -167,11 +167,11 @@ def register_group_handlers(bot):
                     try:
                         bot.send_message(
                             message.chat.id,
-                            "Hi! I'm Zazyvala. I collect everyone who writes in the chat "
-                            "and call them on admin command. Commands: /zov - convene, "
-                            "/zovstop - stop, /zovusers - how many of us, "
-                            "/unzov - don't call me for 1 hour. Settings and DM convene "
-                            "- in DM with me: write me /start",
+                            "Привет! Я — Zazyvala. Я собираю всех, кто пишет в чат, "
+                            "и могу позвать их командой администратора. Команды: /zov — собрать всех, "
+                            "/zovstop — остановить сбор, /zovusers — сколько нас, "
+                            "/unzov — не звать меня в течение 1 часа. Настройки и вызов через личные сообщения "
+                            "— в переписке со мной: напиши мне /start",
                             disable_web_page_preview=True,
                         )
                     except Exception:
@@ -197,7 +197,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Settings are only in DM with me, write me /start",
+                "Настройки доступны только в личных сообщениях со мной — напиши мне /start",
             )
         except Exception:
             logger.exception("Failed to send group /start response")
@@ -217,7 +217,7 @@ def count_users(bot, message):
         count = repositories.get_user_count(message.chat.id)
         bot.reply_to(
             message,
-            "Participants in the database: {0}".format(count),
+            "Участников в базе этой группы: {0}".format(count),
         )
     except Exception:
         logger.exception("Failed to send participant count")
@@ -228,7 +228,7 @@ def stop(bot, message):
     user_id = message.from_user.id
     if not is_admin(bot, chat_id, user_id):
         try:
-            bot.reply_to(message, "Convene is available only to admins")
+            bot.reply_to(message, "Созыв достпуен только админам и владельцу чата")
         except Exception:
             logger.exception("Failed to send stop admin error")
         return
@@ -236,6 +236,6 @@ def stop(bot, message):
     result = stop_convene(chat_id, bot, user_id)
     if result == "inactive":
         try:
-            bot.reply_to(message, "No convene is running now")
+            bot.reply_to(message, "В данный момент созыв не проводится.")
         except Exception:
             logger.exception("Failed to send inactive convene error")

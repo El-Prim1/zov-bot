@@ -15,15 +15,15 @@ logger = logging.getLogger("zazyvala")
 
 
 HELP_TEXT = (
-    "/zov - convene\n"
-    "/zovstop - stop convene\n"
-    "/zovusers - show participant count\n"
-    "/unzov - mute for 1 hour in a chat\n"
-    "/unzov_all - mute everywhere for 1 hour\n"
-    "/zovsettings - settings\n"
-    "Text commands: sbor, zovstop, uchastniki\n"
-    "Modes: Everywhere, Only DM, Only in chat.\n"
-    "A mute lasts 1 hour and clears on the next message."
+    "/zov - созвать\n"
+    "/zovstop - остановить созыв\n"
+    "/zovusers - количество участников в моей базе для этого чата\n"
+    "/unzov - не звать 1 час в чате\n"
+    "/unzov_all - не звать везде 1 час\n"
+    "/zovsettings - настройки\n"
+    "Text commands: сбор, зовстоп, участники\n"
+    "Режимы: Везде, Только лс, Только в чате.\n"
+    "Мьют длится 1 час и сбрасывается после написания сообщения в чате."
 )
 
 
@@ -66,7 +66,7 @@ def register_dm_handlers(bot):
         user_id = message.from_user.id
         text = build_settings_text(user_id, bot)
         if not text:
-            text = "You have no chats yet."
+            text = "Ты еще не состоишь в чатах со мной."
         keyboard = settings_keyboard(
             repositories.get_user_chats(user_id),
             include_back=True,
@@ -91,8 +91,8 @@ def register_dm_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Ok, won't call you anywhere for 1 hour. "
-                "Wrote a message in any chat - you'll come back earlier.",
+                "Хорошо, не буду звать тебя нигде 1 час."
+                "Напиши любое сообщение в чате и ты снова будешь в реге.",
             )
         except Exception:
             logger.exception("Failed to send global mute confirmation")

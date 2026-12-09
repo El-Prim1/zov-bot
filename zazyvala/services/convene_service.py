@@ -50,14 +50,14 @@ def convene(bot, message, reason=None):
 
     if message.chat.type == "private":
         try:
-            bot.reply_to(message, "Convene works only in groups")
+            bot.reply_to(message, "Созыв работает только в группах")
         except Exception:
             logger.exception("Failed to send private convene error")
         return
 
     if not is_admin(bot, chat_id, user_id):
         try:
-            bot.reply_to(message, "Convene is available only to admins")
+            bot.reply_to(message, "Созыв достпуен только админам и владельцу чата")
         except Exception:
             logger.exception("Failed to send admin error")
         return
@@ -67,7 +67,7 @@ def convene(bot, message, reason=None):
     if now - last_convene_at < CONVENE_COOLDOWN_SEC:
         remaining = CONVENE_COOLDOWN_SEC - (now - last_convene_at)
         try:
-            bot.reply_to(message, "Wait, next convene in {0} sec".format(remaining))
+            bot.reply_to(message, "Подождите, следующий созыв доступен через {0} секунд".format(remaining))
         except Exception:
             logger.exception("Failed to send cooldown error")
         return
@@ -100,7 +100,7 @@ def convene(bot, message, reason=None):
         try:
             bot.send_message(
                 chat_id,
-                "No one to call: everyone is muted or in Only-DM mode",
+                "Некого звать: у всех включен мюьт или включен режим «Только личные сообщения»",
                 disable_web_page_preview=True,
             )
         except Exception:
@@ -115,7 +115,7 @@ def convene(bot, message, reason=None):
         for chunk in chunks:
             if chat_state["stopped"]:
                 try:
-                    bot.send_message(chat_id, "Convene stopped")
+                    bot.send_message(chat_id, "Созыв остановлен")
                 except Exception:
                     logger.exception("Failed to send stopped message")
                 chat_state["active"] = False
@@ -147,7 +147,7 @@ def convene(bot, message, reason=None):
                         try:
                             bot.send_message(
                                 chat_id,
-                                "Telegram asked to wait {0} sec, continuing...".format(
+                                "Telegram просит подождать {0} секунд, продолжаю...".format(
                                     retry_after
                                 ),
                             )
