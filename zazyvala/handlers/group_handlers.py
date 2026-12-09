@@ -64,8 +64,10 @@ def register_group_handlers(bot):
             stop(bot, message)
         elif text == "сбор" or text == "зов":
             convene(bot, message)
-        elif text.startswith("сбор") or text.startswith("зов"):
-            convene(bot, message, raw_text[len(text) + 1:].strip() or None)
+        elif text.startswith("сбор"):
+            convene(bot, message, raw_text[len("сбор") + 1:].strip() or None)
+        elif text.startswith("зов"):
+            convene(bot, message, raw_text[len("зов") + 1:].strip() or None)
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
