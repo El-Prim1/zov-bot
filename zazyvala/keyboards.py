@@ -7,25 +7,25 @@ def main_menu_keyboard():
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     keyboard.row(
         types.InlineKeyboardButton(
-            "📋 My chats and modes",
+            "📋 Мои чаты и режимы",
             callback_data="menu:chats",
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "😴 Don't call me for 1 hour",
+            "😴 Глобальный мьют",
             callback_data="menu:mute",
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "⚙️ Settings",
+            "⚙️ Настройки",
             callback_data="menu:settings",
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "❓ Help",
+            "❓ Помощь",
             callback_data="menu:help",
         )
     )
@@ -36,7 +36,7 @@ def back_to_menu_keyboard():
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     keyboard.row(
         types.InlineKeyboardButton(
-            "⬅️ Back to menu",
+            "⬅️ Назад в меню",
             callback_data="menu:back",
         )
     )
@@ -57,7 +57,7 @@ def chat_list_keyboard(user_chats):
         )
     keyboard.row(
         types.InlineKeyboardButton(
-            "⬅️ Back to menu",
+            "⬅️ Назад в меню",
             callback_data="menu:back",
         )
     )
