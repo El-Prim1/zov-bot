@@ -14,6 +14,21 @@ logger = logging.getLogger("zazyvala")
 BOT_USER_ID = None
 
 
+COMMANDS_TEXT = (
+    "Команды в группах:\n"
+    "/zov — начать созыв. Пример: /zov встреча в 20:00\n"
+    "/zovstop — остановить созыв\n"
+    "/zovusers — узнать количество участников в чате\n"
+    "/unzov — не звать меня 1 час в этом чате\n"
+    "/zovhelp — помощь\n"
+    "/zovcommands — этот список\n\n"
+    "Текстовые команды в группах работают так же, как команды со слэшем:\n"
+    "Сбор/зов — начать созыв. Пример: Sbor встреча в 20:00\n"
+    "Zovstop/зовстоп — остановить созыв\n"
+    "Участники — узнать количество участников в чате"
+)
+
+
 def register_group_handlers(bot):
     bot.set_my_commands(
         [
@@ -22,6 +37,7 @@ def register_group_handlers(bot):
             types.BotCommand("zovusers", "Количество участников"),
             types.BotCommand("unzov", "Не звать 1 час в чате"),
             types.BotCommand("zovhelp", "Помощь"),
+            types.BotCommand("zovcommands", "Список команд"),
         ],
         scope=types.BotCommandScopeAllGroupChats(),
     )
@@ -110,6 +126,16 @@ def register_group_handlers(bot):
             )
         except Exception:
             logger.exception("Failed to send per-chat mute confirmation")
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
+        commands=["zovcommands"],
+    )
+    def commands_in_group(message):
+        try:
+            bot.reply_to(message, COMMANDS_TEXT)
+        except Exception:
+            logger.exception("Failed to send group commands list")
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],

@@ -26,6 +26,18 @@ HELP_TEXT = (
     "Мьют длится 1 час и сбрасывается после написания сообщения в чате."
 )
 
+COMMANDS_TEXT = (
+    "Команды в личных сообщениях:\n"
+    "/start — главное меню\n"
+    "/menu — главное меню\n"
+    "/zovsettings — настройки\n"
+    "/unzov_all — не звать меня нигде 1 час\n"
+    "/zovhelp — помощь\n"
+    "/zovcommands — этот список\n\n"
+    "Текстовые команды не работают в личных сообщениях. Они работают только в группах:\n"
+    "Sbor, Zovstop, Uchastniki."
+)
+
 
 def register_dm_handlers(bot):
     bot.set_my_commands(
@@ -35,6 +47,7 @@ def register_dm_handlers(bot):
             types.BotCommand("zovsettings", "Настройки"),
             types.BotCommand("unzov_all", "Не звать 1 час нигде"),
             types.BotCommand("zovhelp", "Помощь"),
+            types.BotCommand("zovcommands", "Список команд"),
         ],
         scope=types.BotCommandScopeAllPrivateChats(),
     )
@@ -99,6 +112,16 @@ def register_dm_handlers(bot):
             )
         except Exception:
             logger.exception("Failed to send global mute confirmation")
+
+    @bot.message_handler(
+        chat_types=["private"],
+        commands=["zovcommands"],
+    )
+    def commands(message):
+        try:
+            bot.reply_to(message, COMMANDS_TEXT)
+        except Exception:
+            logger.exception("Failed to send commands list")
 
     @bot.message_handler(
         commands=["zovhelp"],
