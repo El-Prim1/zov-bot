@@ -68,8 +68,8 @@ def chat_detail_keyboard(chat_id):
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     for mode, label in (
         ("both", "Везде"),
-        ("dm_only", "Only DM"),
-        ("chat_only", "Only in chat"),
+        ("dm_only", "Только в личных сообщениях"),
+        ("chat_only", "Только в чате"),
     ):
         keyboard.row(
             types.InlineKeyboardButton(
@@ -79,19 +79,19 @@ def chat_detail_keyboard(chat_id):
         )
     keyboard.row(
         types.InlineKeyboardButton(
-            "Don't call here for 1 hour",
+            "Не звать здесь 1 час",
             callback_data="menu:mute_chat:{0}".format(chat_id),
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "⬅️ Back to chat list",
+            "⬅️ Назад к списку чатов",
             callback_data="menu:chats",
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "⬅️ Back to menu",
+            "⬅️ Назад в меню",
             callback_data="menu:back",
         )
     )
@@ -102,13 +102,13 @@ def global_mute_confirmation_keyboard():
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     keyboard.row(
         types.InlineKeyboardButton(
-            "Yes, pause for 1 hour",
+            "Да, поставить паузу на 1 час",
             callback_data="menu:mute_yes",
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "No, back",
+            "Нет, назад",
             callback_data="menu:back",
         )
     )
@@ -119,13 +119,13 @@ def settings_placeholder_keyboard():
     keyboard = types.InlineKeyboardMarkup(row_width=1)
     keyboard.row(
         types.InlineKeyboardButton(
-            "My chats and modes",
+            "Мои чаты и режимы",
             callback_data="menu:chats",
         )
     )
     keyboard.row(
         types.InlineKeyboardButton(
-            "⬅️ Back to menu",
+            "⬅️ Назад в меню",
             callback_data="menu:back",
         )
     )
@@ -136,17 +136,17 @@ def convene_dm_keyboard(chat_id):
     keyboard = types.InlineKeyboardMarkup(row_width=2)
     keyboard.add(
         types.InlineKeyboardButton(
-            "🔕 Only DM",
+            "🔕 Только в личных сообщениях",
             callback_data="mode:dm_only:{0}".format(chat_id),
         ),
         types.InlineKeyboardButton(
-            "💬 Only in chat",
+            "💬 Только в чате",
             callback_data="mode:chat_only:{0}".format(chat_id),
         ),
     )
     keyboard.add(
         types.InlineKeyboardButton(
-            "😴 Unzov 1 hour",
+            "😴 Не звать 1 час",
             callback_data="mute:1h:{0}".format(chat_id),
         )
     )
@@ -164,24 +164,24 @@ def settings_keyboard(user_chats, include_back=False):
                 callback_data="mode:both:{0}".format(chat_id),
             ),
             types.InlineKeyboardButton(
-                "Only DM",
+                "Только в личных сообщениях",
                 callback_data="mode:dm_only:{0}".format(chat_id),
             ),
             types.InlineKeyboardButton(
-                "Only chat",
+                "Только в чате",
                 callback_data="mode:chat_only:{0}".format(chat_id),
             ),
         )
     keyboard.row(
         types.InlineKeyboardButton(
-            "😴 Don't call anywhere for 1 hour",
+            "😴 Не звать нигде 1 час",
             callback_data="global_mute",
         )
     )
     if include_back:
         keyboard.row(
             types.InlineKeyboardButton(
-                "⬅️ Back to menu",
+                "⬅️ Назад в меню",
                 callback_data="menu:back",
             )
         )

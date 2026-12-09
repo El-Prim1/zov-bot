@@ -3,10 +3,10 @@ import logging
 from telebot import types
 
 from zazyvala.database import repositories
-from zazyvala.keyboards import main_menu_keyboard, settings_keyboard
+from zazyvala.keyboards import main_menu_keyboard, settings_placeholder_keyboard
 from zazyvala.services.settings_service import (
     build_main_menu_text,
-    build_settings_text,
+    SETTINGS_TEXT,
 )
 from zazyvala.services.mute_service import set_global_mute
 
@@ -21,13 +21,24 @@ HELP_TEXT = (
     "/unzov - не звать 1 час в чате\n"
     "/unzov_all - не звать везде 1 час\n"
     "/zovsettings - настройки\n"
-    "Text commands: сбор, зовстоп, участники\n"
+    "Текстовые команды: сбор, зовстоп, участники\n"
     "Режимы: Везде, Только лс, Только в чате.\n"
     "Мьют длится 1 час и сбрасывается после написания сообщения в чате."
 )
 
 
 def register_dm_handlers(bot):
+    bot.set_my_commands(
+        [
+            types.BotCommand("start", "Запустить бота"),
+            types.BotCommand("menu", "Главное меню"),
+            types.BotCommand("zovsettings", "Настройки"),
+            types.BotCommand("unzov_all", "Не звать 1 час нигде"),
+            types.BotCommand("zovhelp", "Помощь"),
+        ],
+        scope=types.BotCommandScopeAllPrivateChats(),
+    )
+
     @bot.message_handler(
         chat_types=["private"],
         commands=["start"],
@@ -63,21 +74,12 @@ def register_dm_handlers(bot):
         commands=["zovsettings"],
     )
     def settings(message):
-        user_id = message.from_user.id
-        text = build_settings_text(user_id, bot)
-        if not text:
-            text = "Ты еще не состоишь в чатах со мной."
-        keyboard = settings_keyboard(
-            repositories.get_user_chats(user_id),
-            include_back=True,
-        )
         try:
             bot.reply_to(
                 message,
-                text,
-                reply_markup=keyboard,
+                SETTINGS_TEXT,
+                reply_markup=settings_placeholder_keyboard(),
                 disable_web_page_preview=True,
-                parse_mode="HTML"
             )
         except Exception:
             logger.exception("Failed to send settings")

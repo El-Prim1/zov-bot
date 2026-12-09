@@ -13,6 +13,7 @@ from zazyvala.keyboards import (
 from zazyvala.services.mute_service import set_per_chat_mute, set_global_mute
 from zazyvala.services.settings_service import (
     MODE_NAMES,
+    SETTINGS_TEXT,
     build_main_menu_text,
     get_user_chat_with_title,
     get_user_chats_with_titles,
@@ -124,7 +125,7 @@ def register_callbacks(bot):
                 )
                 keyboard = back_to_menu_keyboard()
             elif action == "settings":
-                text = "Пока что здесь доступны только режимы чата."
+                text = SETTINGS_TEXT
                 keyboard = settings_placeholder_keyboard()
             elif action == "help":
                 text = HELP_CONTACT_TEXT

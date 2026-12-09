@@ -17,16 +17,13 @@ BOT_USER_ID = None
 def register_group_handlers(bot):
     bot.set_my_commands(
         [
-            types.BotCommand("start", "Start"),
-            types.BotCommand("zov", "Convene"),
-            types.BotCommand("zovstop", "Stop convene"),
-            types.BotCommand("zovusers", "Participant count"),
-            types.BotCommand("unzov", "Mute for 1 hour"),
-            types.BotCommand("unzov_all", "Global mute"),
-            types.BotCommand("menu", "Main menu (DM only)"),
-            types.BotCommand("zovsettings", "Settings"),
-            types.BotCommand("zovhelp", "Help"),
-        ]
+            types.BotCommand("zov", "Созвать участников"),
+            types.BotCommand("zovstop", "Остановить созыв"),
+            types.BotCommand("zovusers", "Количество участников"),
+            types.BotCommand("unzov", "Не звать 1 час в чате"),
+            types.BotCommand("zovhelp", "Помощь"),
+        ],
+        scope=types.BotCommandScopeAllGroupChats(),
     )
 
     @bot.message_handler(
@@ -63,12 +60,12 @@ def register_group_handlers(bot):
         text = raw_text.lower()
         if text == "участники":
             count_users(bot, message)
-        elif text == "зовстоп":
+        elif text == "зовстоп" or text == "zovstop":
             stop(bot, message)
         elif text == "сбор" or text == "зов":
             convene(bot, message)
         elif text.startswith("сбор") or text.startswith("зов"):
-            convene(bot, message, raw_text[5:].strip() or None)
+            convene(bot, message, raw_text[len(text) + 1:].strip() or None)
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
@@ -120,7 +117,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Глобальный мьют настраивается только в личных сообщениях с ботом",
+                "Глобальная пауза настраивается только в личных сообщениях с ботом",
             )
         except Exception:
             logger.exception("Failed to send group global mute error")
@@ -133,7 +130,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Настройки доступны только в личных сообщениях с ботом",
+                "Настройки доступны только в личных сообщениях с ботом.",
             )
         except Exception:
             logger.exception("Failed to send group settings error")
@@ -146,7 +143,7 @@ def register_group_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                "Меню доступно только в личных сообщениях с ботом",
+                "Меню доступно только в личных сообщениях с ботом.",
             )
         except Exception:
             logger.exception("Failed to send group menu error")
@@ -228,7 +225,7 @@ def stop(bot, message):
     user_id = message.from_user.id
     if not is_admin(bot, chat_id, user_id):
         try:
-            bot.reply_to(message, "Созыв достпуен только админам и владельцу чата")
+            bot.reply_to(message, "Созыв доступен только администраторам и владельцу чата")
         except Exception:
             logger.exception("Failed to send stop admin error")
         return

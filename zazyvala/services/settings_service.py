@@ -17,6 +17,8 @@ MODE_NAMES = {
     "chat_only": "Только в чате",
 }
 
+SETTINGS_TEXT = "Настройки\n\nПока здесь доступны только режимы чатов."
+
 
 def build_settings_text(user_id, bot):
     chats = repositories.get_user_chats(user_id)
@@ -32,7 +34,7 @@ def build_settings_text(user_id, bot):
         muted_until = chat["muted_until"]
         line = "<blockquote>• {0} — {1}</blockquote>".format(chat_title, mode_name)
         if muted_until > now:
-            line += ", muted until {0}".format(
+            line += ", отключено до {0}".format(
                 datetime.fromtimestamp(muted_until).strftime("%H:%M")
             )
         lines.append(line)

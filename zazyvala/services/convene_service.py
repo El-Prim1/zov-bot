@@ -57,7 +57,7 @@ def convene(bot, message, reason=None):
 
     if not is_admin(bot, chat_id, user_id):
         try:
-            bot.reply_to(message, "Созыв достпуен только админам и владельцу чата")
+            bot.reply_to(message, "Созыв доступен только администраторам и владельцу чата")
         except Exception:
             logger.exception("Failed to send admin error")
         return
@@ -100,7 +100,7 @@ def convene(bot, message, reason=None):
         try:
             bot.send_message(
                 chat_id,
-                "Некого звать: у всех включен мюьт или включен режим «Только личные сообщения»",
+                "Некого звать: у всех включена пауза или режим «Только в личных сообщениях»",
                 disable_web_page_preview=True,
             )
         except Exception:
