@@ -75,7 +75,7 @@ def build_chats_menu_text(user_id, bot):
     lines = ["Твои чаты и режимы:"]
     for chat in chats:
         lines.append(
-            "{0} — Режим: {1}".format(
+            "• {0} — Режим: {1}".format(
                 chat["title"],
                 MODE_NAMES.get(chat["mode"], "Везде"),
             )

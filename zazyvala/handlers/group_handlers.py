@@ -53,9 +53,6 @@ def register_group_handlers(bot):
             "audio",
             "video_note",
         ],
-        func=lambda message: not (
-            message.text and message.text.lstrip().startswith("/")
-        ),
     )
     def collect_group_message(message):
         if not message.from_user or message.from_user.is_bot:
@@ -76,12 +73,12 @@ def register_group_handlers(bot):
             count_users(bot, message)
         elif text == "зовстоп" or text == "zovstop":
             stop(bot, message)
-        elif text == "сбор" or text == "зов":
+        elif text == "сбор" or text == "зов"or text == "zov":
             convene(bot, message)
         elif text.startswith("сбор"):
             convene(bot, message, raw_text[len("сбор") + 1:].strip() or None)
-        elif text.startswith("зов"):
-            convene(bot, message, raw_text[len("зов") + 1:].strip() or None)
+        elif text.startswith("зов") or text.startswith("zov"):
+            convene(bot, message, raw_text[4:].strip() or None)
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],

@@ -26,8 +26,6 @@ COMMANDS_TEXT = (
     "/zovsettings — настройки\n"
     "/unzov_all — не звать меня нигде 1 час\n"
     "/zovcommands — этот список\n\n"
-    "Текстовые команды не работают в личных сообщениях. Они работают только в группах:\n"
-    "Sbor, Zovstop, Uchastniki."
 )
 
 
