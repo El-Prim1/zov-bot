@@ -1,4 +1,4 @@
-# Zazyvala
+# ZovBot
 
 Telegram bot for convening participants in groups.
 
@@ -24,10 +24,10 @@ Telegram bot for convening participants in groups.
 
 4. Start:
 
-   From the project root: `venv\Scripts\python.exe zazyvala\main.py`
+   From the project root: `venv\Scripts\python.exe zovbot\main.py`
 
    Direct execution from the package directory also works:
-   `cd zazyvala`
+   `cd zovbot`
    `..\venv\Scripts\python.exe main.py`
 
 The SQLite database `users.db` is created automatically.
