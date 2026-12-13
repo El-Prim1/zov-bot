@@ -111,6 +111,10 @@ def set_global_mute(user_id, muted_until):
             """,
             (user_id, muted_until),
         )
+        connection.execute(
+            "DELETE FROM global_mute_chat_exceptions WHERE user_id = ?",
+            (user_id,),
+        )
 
 
 def get_global_mute(user_id):
@@ -128,6 +132,34 @@ def clear_global_mute(user_id):
             "DELETE FROM global_mutes WHERE user_id = ?",
             (user_id,),
         )
+        connection.execute(
+            "DELETE FROM global_mute_chat_exceptions WHERE user_id = ?",
+            (user_id,),
+        )
+
+
+def clear_global_mute_for_chat(user_id, chat_id):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO global_mute_chat_exceptions (user_id, chat_id)
+            VALUES (?, ?)
+            """,
+            (user_id, chat_id),
+        )
+
+
+def is_global_mute_cleared_for_chat(user_id, chat_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT 1
+            FROM global_mute_chat_exceptions
+            WHERE user_id = ? AND chat_id = ?
+            """,
+            (user_id, chat_id),
+        ).fetchone()
+    return row is not None
 
 
 def add_dm_user(user_id):

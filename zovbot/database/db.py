@@ -35,6 +35,12 @@ def create_tables():
                 muted_until INTEGER NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS global_mute_chat_exceptions (
+                user_id INTEGER NOT NULL,
+                chat_id INTEGER NOT NULL,
+                PRIMARY KEY (user_id, chat_id)
+            );
+
             CREATE TABLE IF NOT EXISTS dm_users (
                 user_id INTEGER PRIMARY KEY,
                 dm_enabled INTEGER NOT NULL DEFAULT 1

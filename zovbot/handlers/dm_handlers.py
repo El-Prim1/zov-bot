@@ -63,11 +63,17 @@ def register_dm_handlers(bot):
     )
     def menu(message):
         try:
+            user_id = message.from_user.id
+            chat_ids = [
+                chat["chat_id"]
+                for chat in repositories.get_user_chats(user_id)
+            ]
+            logger.info("DM /menu requested by user %s; chat IDs: %s", user_id, chat_ids)
             bot.reply_to(
                 message,
-                build_chats_menu_text(message.from_user.id, bot),
+                build_chats_menu_text(user_id, bot),
                 reply_markup=chats_menu_keyboard(
-                    message.from_user.id,
+                    user_id,
                     bot,
                 ),
                 disable_web_page_preview=True,
