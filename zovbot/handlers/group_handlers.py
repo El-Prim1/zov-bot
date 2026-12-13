@@ -68,8 +68,41 @@ def register_group_handlers(bot):
         )
 
         raw_text = (message.text or "").strip()
+        logger.info("collect_group_message received: %s", raw_text[:50])
         # Skip slash commands - they are handled by specific command handlers
+        # But handle commands with @botname mention here
         if raw_text.startswith("/"):
+            # Check if it's a command with @botname mention
+            parts = raw_text.split(maxsplit=1)
+            command_part = parts[0] if parts else ""
+            # Extract command name without @botname
+            if "@" in command_part:
+                command_name = command_part.split("@")[0][1:]  # Remove / and @botname
+                reason = parts[1].strip() if len(parts) > 1 else None
+                
+                # Handle commands with mention
+                if command_name == "zov":
+                    logger.info("Handling /zov with mention: %s", command_name)
+                    convene(bot, message, reason)
+                    return
+                elif command_name == "zovstop":
+                    logger.info("Handling /zovstop with mention")
+                    stop(bot, message)
+                    return
+                elif command_name == "zovusers":
+                    logger.info("Handling /zovusers with mention")
+                    count_users(bot, message)
+                    return
+                elif command_name == "unzov":
+                    logger.info("Handling /unzov with mention")
+                    unzov_command(message)
+                    return
+                elif command_name == "zovcommands":
+                    logger.info("Handling /zovcommands with mention")
+                    commands_in_group(message)
+                    return
+            
+            logger.info("Skipping slash command in collect_group_message: %s", raw_text[:50])
             return
         text = raw_text.lower()
         if text == "участники":
@@ -88,6 +121,7 @@ def register_group_handlers(bot):
         commands=["zov"],
     )
     def zov_command(message):
+        logger.info("zov_command received: %s", message.text[:50])
         parts = (message.text or "").strip().split(maxsplit=1)
         reason = parts[1].strip() if len(parts) > 1 else None
         convene(bot, message, reason)
@@ -97,6 +131,7 @@ def register_group_handlers(bot):
         commands=["zovstop"],
     )
     def zovstop_command(message):
+        logger.info("zovstop_command received: %s", message.text[:50])
         stop(bot, message)
 
     @bot.message_handler(
@@ -104,6 +139,7 @@ def register_group_handlers(bot):
         commands=["zovusers"],
     )
     def zovusers_command(message):
+        logger.info("zovusers_command received: %s", message.text[:50])
         count_users(bot, message)
 
     @bot.message_handler(
@@ -111,6 +147,7 @@ def register_group_handlers(bot):
         commands=["unzov"],
     )
     def unzov_command(message):
+        logger.info("unzov_command received: %s", message.text[:50])
         set_per_chat_mute(message.chat.id, message.from_user.id)
         logger.info(
             "Per-chat mute set for user %s in chat %s",
