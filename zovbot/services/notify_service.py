@@ -42,8 +42,6 @@ def send_dm(bot, chat_id, chat_title, reason, users):
         except apihelper.ApiTelegramException as exc:
             error_text = str(exc)
             logger.error("DM failed for user %s: %s", user_id, error_text)
-            if "blocked" in error_text.lower():
-                continue
             continue
         except Exception:
             logger.exception("Unexpected error sending DM to user %s", user_id)

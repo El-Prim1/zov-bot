@@ -51,7 +51,7 @@ def register_dm_handlers(bot):
         try:
             bot.reply_to(
                 message,
-                build_main_menu_text(message.from_user.id),
+                build_main_menu_text(),
                 reply_markup=main_menu_keyboard(),
             )
         except Exception:

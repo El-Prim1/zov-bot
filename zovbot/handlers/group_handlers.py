@@ -1,5 +1,4 @@
 import logging
-import time
 
 from telebot import types
 
@@ -7,11 +6,9 @@ from zovbot.database import repositories
 from zovbot.services.convene_service import convene, stop_convene
 from zovbot.services.mute_service import clear_mute_on_message
 from zovbot.services.mute_service import set_per_chat_mute
-from zovbot.utils.helpers import is_admin
 
 
 logger = logging.getLogger("zazyvala")
-BOT_USER_ID = None
 
 
 COMMANDS_TEXT = (
@@ -29,6 +26,12 @@ COMMANDS_TEXT = (
 
 
 def register_group_handlers(bot):
+    try:
+        bot_username = bot.get_me().username or ""
+    except Exception:
+        logger.exception("Failed to get bot username")
+        bot_username = ""
+
     bot.set_my_commands(
         [
             types.BotCommand("zov", "Созвать участников"),
@@ -39,6 +42,27 @@ def register_group_handlers(bot):
         ],
         scope=types.BotCommandScopeAllGroupChats(),
     )
+
+    def unzov_command(message):
+        set_per_chat_mute(message.chat.id, message.from_user.id)
+        logger.info(
+            "Per-chat mute set for user %s in chat %s",
+            message.from_user.id,
+            message.chat.id,
+        )
+        try:
+            bot.reply_to(
+                message,
+                "Ладно, не буду звать тебя в течение часа. Написал сообщение — вернёшься пораньше.",
+            )
+        except Exception:
+            logger.exception("Failed to send per-chat mute confirmation")
+
+    def commands_in_group(message):
+        try:
+            bot.reply_to(message, COMMANDS_TEXT)
+        except Exception:
+            logger.exception("Failed to send group commands list")
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
@@ -68,7 +92,6 @@ def register_group_handlers(bot):
         )
 
         raw_text = (message.text or "").strip()
-        logger.info("collect_group_message received: %s", raw_text[:50])
         # Skip slash commands - they are handled by specific command handlers
         # But handle commands with @botname mention here
         if raw_text.startswith("/"):
@@ -77,32 +100,29 @@ def register_group_handlers(bot):
             command_part = parts[0] if parts else ""
             # Extract command name without @botname
             if "@" in command_part:
+                mention = command_part.split("@", 1)[1]
+                if bot_username and mention.lower() != bot_username.lower():
+                    return
                 command_name = command_part.split("@")[0][1:]  # Remove / and @botname
                 reason = parts[1].strip() if len(parts) > 1 else None
                 
                 # Handle commands with mention
                 if command_name == "zov":
-                    logger.info("Handling /zov with mention: %s", command_name)
                     convene(bot, message, reason)
                     return
                 elif command_name == "zovstop":
-                    logger.info("Handling /zovstop with mention")
                     stop(bot, message)
                     return
                 elif command_name == "zovusers":
-                    logger.info("Handling /zovusers with mention")
                     count_users(bot, message)
                     return
                 elif command_name == "unzov":
-                    logger.info("Handling /unzov with mention")
                     unzov_command(message)
                     return
                 elif command_name == "zovcommands":
-                    logger.info("Handling /zovcommands with mention")
                     commands_in_group(message)
                     return
-            
-            logger.info("Skipping slash command in collect_group_message: %s", raw_text[:50])
+
             return
         text = raw_text.lower()
         if text == "участники":
@@ -121,7 +141,6 @@ def register_group_handlers(bot):
         commands=["zov"],
     )
     def zov_command(message):
-        logger.info("zov_command received: %s", message.text[:50])
         parts = (message.text or "").strip().split(maxsplit=1)
         reason = parts[1].strip() if len(parts) > 1 else None
         convene(bot, message, reason)
@@ -131,7 +150,6 @@ def register_group_handlers(bot):
         commands=["zovstop"],
     )
     def zovstop_command(message):
-        logger.info("zovstop_command received: %s", message.text[:50])
         stop(bot, message)
 
     @bot.message_handler(
@@ -139,38 +157,21 @@ def register_group_handlers(bot):
         commands=["zovusers"],
     )
     def zovusers_command(message):
-        logger.info("zovusers_command received: %s", message.text[:50])
         count_users(bot, message)
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
         commands=["unzov"],
     )
-    def unzov_command(message):
-        logger.info("unzov_command received: %s", message.text[:50])
-        set_per_chat_mute(message.chat.id, message.from_user.id)
-        logger.info(
-            "Per-chat mute set for user %s in chat %s",
-            message.from_user.id,
-            message.chat.id,
-        )
-        try:
-            bot.reply_to(
-                message,
-                "Ладно, не буду звать тебя в течение часа. Написал сообщение — вернёшься пораньше.",
-            )
-        except Exception:
-            logger.exception("Failed to send per-chat mute confirmation")
+    def unzov_handler(message):
+        unzov_command(message)
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
         commands=["zovcommands"],
     )
-    def commands_in_group(message):
-        try:
-            bot.reply_to(message, COMMANDS_TEXT)
-        except Exception:
-            logger.exception("Failed to send group commands list")
+    def zovcommands_handler(message):
+        commands_in_group(message)
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
@@ -284,18 +285,14 @@ def count_users(bot, message):
 
 
 def stop(bot, message):
-    chat_id = message.chat.id
-    user_id = message.from_user.id
-    if not is_admin(bot, chat_id, user_id):
-        try:
-            bot.reply_to(message, "Созыв доступен только администраторам и владельцу чата")
-        except Exception:
-            logger.exception("Failed to send stop admin error")
+    result = stop_convene(message.chat.id, bot, message.from_user.id)
+    if result == "admin":
+        text = "Созыв доступен только администраторам и владельцу чата"
+    elif result == "inactive":
+        text = "В данный момент созыв не проводится."
+    else:
         return
-
-    result = stop_convene(chat_id, bot, user_id)
-    if result == "inactive":
-        try:
-            bot.reply_to(message, "В данный момент созыв не проводится.")
-        except Exception:
-            logger.exception("Failed to send inactive convene error")
+    try:
+        bot.reply_to(message, text)
+    except Exception:
+        logger.exception("Failed to send stop response")

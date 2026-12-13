@@ -1,5 +1,6 @@
 import logging
 import random
+import re
 import time
 
 from telebot import apihelper
@@ -9,6 +10,8 @@ from zovbot.config import (
     CHUNK_DELAY_MIN,
     CHUNK_DELAY_MAX,
     CONVENE_COOLDOWN_SEC,
+    MAX_SEND_RETRIES,
+    SEND_TIMEOUT_SEC,
 )
 from zovbot.database import repositories
 from zovbot.services.mute_service import is_muted
@@ -25,11 +28,47 @@ def _is_flood_wait(exc):
 
 
 def _extract_retry_after(exc):
-    import re
-
-    match = re.search(r"retry.?after.?([0-9]+)", str(exc), re.IGNORECASE)
-    if match:
-        return int(match.group(1))
+    """Extract retry_after value from Telegram API exception.
+    
+    Telegram API can return retry_after in various formats:
+    - "Retry after 30 seconds"
+    - "retry_after: 30"
+    - "Flood wait: 30"
+    - JSON response with retry_after field
+    """
+    error_text = str(exc)
+    
+    # Try to extract from JSON response if available
+    try:
+        import json
+        # Try to find JSON in error message
+        json_match = re.search(r'\{[^}]+\}', error_text)
+        if json_match:
+            data = json.loads(json_match.group())
+            if "parameters" in data and "retry_after" in data["parameters"]:
+                return int(data["parameters"]["retry_after"])
+            if "retry_after" in data:
+                return int(data["retry_after"])
+    except (json.JSONDecodeError, KeyError, ValueError):
+        pass
+    
+    # Try various regex patterns
+    patterns = [
+        r"retry.?after.?[:\s]+([0-9]+)",
+        r"retry_after[\"']?\s*[:=]\s*([0-9]+)",
+        r"flood.?wait[\"']?\s*[:\s]+([0-9]+)",
+        r"wait[\"']?\s*[:\s]+([0-9]+)",
+    ]
+    
+    for pattern in patterns:
+        match = re.search(pattern, error_text, re.IGNORECASE)
+        if match:
+            try:
+                return int(match.group(1))
+            except ValueError:
+                continue
+    
+    # Default fallback
     return 30
 
 
@@ -126,7 +165,20 @@ def convene(bot, message, reason=None):
                 [format_mention(user) for user in chunk],
             )
             sent = False
-            while not sent:
+            retry_count = 0
+            start_time = time.time()
+            
+            while not sent and retry_count < MAX_SEND_RETRIES:
+                # Check timeout
+                if time.time() - start_time > SEND_TIMEOUT_SEC:
+                    logger.error(
+                        "Send timeout for chat %s after %s seconds, %s retries",
+                        chat_id,
+                        SEND_TIMEOUT_SEC,
+                        retry_count,
+                    )
+                    break
+                
                 try:
                     bot.send_message(
                         chat_id,
@@ -139,10 +191,13 @@ def convene(bot, message, reason=None):
                 except apihelper.ApiTelegramException as exc:
                     if _is_flood_wait(exc):
                         retry_after = _extract_retry_after(exc)
+                        # Cap retry_after to prevent excessive waiting
+                        retry_after = min(retry_after, SEND_TIMEOUT_SEC)
                         logger.warning(
-                            "FloodWait in chat %s: retry after %s sec",
+                            "FloodWait in chat %s: retry after %s sec (capped to %s)",
                             chat_id,
                             retry_after,
+                            SEND_TIMEOUT_SEC,
                         )
                         try:
                             bot.send_message(
@@ -161,9 +216,67 @@ def convene(bot, message, reason=None):
                         or "kicked" in error_text
                         or "deactivated" in error_text
                     ):
-                        for user in chunk:
-                            repositories.remove_user(chat_id, user["user_id"])
-                        logger.exception("Removed unavailable users from chat %s", chat_id)
+                        # Try to extract specific user_id from error
+                        unavailable_user_id = None
+                        user_id_match = re.search(r'user[_\s]?id["\']?\s*[:=]\s*([0-9]+)', error_text)
+                        if user_id_match:
+                            try:
+                                unavailable_user_id = int(user_id_match.group(1))
+                            except ValueError:
+                                pass
+                        
+                        if unavailable_user_id:
+                            # Remove only the specific unavailable user
+                            repositories.remove_user(chat_id, unavailable_user_id)
+                            logger.warning(
+                                "Removed unavailable user %s from chat %s",
+                                unavailable_user_id,
+                                chat_id,
+                            )
+                            # Try to resend without this user if chunk has multiple users
+                            if len(chunk) > 1:
+                                remaining_users = [
+                                    u for u in chunk 
+                                    if u["user_id"] != unavailable_user_id
+                                ]
+                                if remaining_users:
+                                    text = build_convene_text(
+                                        reason,
+                                        [format_mention(user) for user in remaining_users],
+                                    )
+                                    # Check if we've reached max retries
+                                    if retry_count + 1 >= MAX_SEND_RETRIES:
+                                        logger.error(
+                                            "Max retries reached for chat %s after removing user %s, "
+                                            "sending remaining users without retry",
+                                            chat_id,
+                                            unavailable_user_id,
+                                        )
+                                        try:
+                                            bot.send_message(
+                                                chat_id,
+                                                text,
+                                                parse_mode="HTML",
+                                                disable_web_page_preview=True,
+                                            )
+                                            sent = True
+                                        except Exception:
+                                            logger.exception(
+                                                "Final send failed for chat %s", chat_id
+                                            )
+                                            sent = True
+                                    else:
+                                        # Increment retry count and continue to retry with new text
+                                        retry_count += 1
+                                        continue
+                        else:
+                            # Couldn't identify specific user, log and skip chunk
+                            logger.warning(
+                                "User unavailable error in chat %s, but couldn't identify specific user: %s",
+                                chat_id,
+                                error_text,
+                            )
+                        
                         sent = True
                     else:
                         logger.exception("Failed to send convene chunk")
@@ -171,6 +284,17 @@ def convene(bot, message, reason=None):
                 except Exception:
                     logger.exception("Unexpected error sending convene chunk")
                     sent = True
+                
+                retry_count += 1
+                if not sent and retry_count < MAX_SEND_RETRIES:
+                    time.sleep(random.uniform(1.0, 2.0))
+            
+            if not sent:
+                logger.error(
+                    "Failed to send convene chunk to chat %s after %s retries",
+                    chat_id,
+                    retry_count,
+                )
 
             time.sleep(random.uniform(CHUNK_DELAY_MIN, CHUNK_DELAY_MAX))
 

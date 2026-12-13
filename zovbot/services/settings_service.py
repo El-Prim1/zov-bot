@@ -2,9 +2,11 @@ import logging
 import time
 import html
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from telebot import apihelper
 
+from zovbot.config import SCHEDULER_TIMEZONE
 from zovbot.database import repositories
 
 
@@ -27,6 +29,7 @@ def build_settings_text(user_id, bot):
     if not chats:
         return None
 
+    tz = ZoneInfo(SCHEDULER_TIMEZONE)
     for chat in chats:
         chat_id = chat["chat_id"]
         chat_title = html.escape(get_chat_title(bot, chat_id))
@@ -34,9 +37,8 @@ def build_settings_text(user_id, bot):
         muted_until = chat["muted_until"]
         line = "<blockquote>• {0} — {1}</blockquote>".format(chat_title, mode_name)
         if muted_until > now:
-            line += ", отключено до {0}".format(
-                datetime.fromtimestamp(muted_until).strftime("%H:%M")
-            )
+            muted_time = datetime.fromtimestamp(muted_until, tz=tz).strftime("%H:%M")
+            line += ", отключено до {0}".format(muted_time)
         lines.append(line)
     return "\n".join(lines)
 
@@ -83,15 +85,7 @@ def build_chats_menu_text(user_id, bot):
     return "\n".join(lines)
 
 
-def build_main_menu_text(user_id):
-    chats = repositories.get_user_chats(user_id)
-    now = int(time.time())
-    global_muted = repositories.get_global_mute(user_id) > now
-    muted_count = (
-        len(chats)
-        if global_muted
-        else sum(chat["muted_until"] > now for chat in chats)
-    )
+def build_main_menu_text():
     return (
         "Привет! Я ZovBot 👋\n"
         "Я собираю людей в группах, чтобы никто не пропускал сбор.\n\n"

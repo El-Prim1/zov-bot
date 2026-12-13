@@ -1,11 +1,12 @@
 import logging
 import random
 import time
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from telebot import apihelper
 
-from zovbot.config import WEEKLY_REMINDER_DAY, WEEKLY_REMINDER_HOUR
+from zovbot.config import WEEKLY_REMINDER_DAY, WEEKLY_REMINDER_HOUR, SCHEDULER_TIMEZONE
 from zovbot.database import repositories
 from zovbot.keyboards import settings_keyboard
 from zovbot.services.settings_service import build_settings_text
@@ -37,7 +38,7 @@ def _send_weekly_reminders(bot):
 
 
 def start_scheduler(bot):
-    scheduler = BackgroundScheduler()
+    scheduler = BackgroundScheduler(timezone=ZoneInfo(SCHEDULER_TIMEZONE))
     weekday = {
         "monday": "mon",
         "tuesday": "tue",
@@ -56,5 +57,14 @@ def start_scheduler(bot):
         args=[bot],
     )
     scheduler.start()
-    logger.info("Scheduler started")
+    logger.info("Scheduler started with timezone %s", SCHEDULER_TIMEZONE)
     return scheduler
+
+
+def stop_scheduler(scheduler):
+    if scheduler:
+        try:
+            scheduler.shutdown(wait=True)
+            logger.info("Scheduler stopped")
+        except Exception:
+            logger.exception("Error stopping scheduler")

@@ -1,4 +1,7 @@
 import html
+import logging
+
+logger = logging.getLogger("zazyvala")
 
 
 def format_mention(user):
@@ -17,7 +20,13 @@ def is_admin(bot, chat_id, user_id):
     try:
         member = bot.get_chat_member(chat_id, user_id)
         return member.status in ("administrator", "creator")
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "Failed to check admin status for user %s in chat %s: %s",
+            user_id,
+            chat_id,
+            exc,
+        )
         return False
 
 

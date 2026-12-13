@@ -56,7 +56,7 @@ def register_callbacks(bot):
             answer_text = ""
 
             if action == "back":
-                text = build_main_menu_text(user_id)
+                text = build_main_menu_text()
                 keyboard = main_menu_keyboard()
             elif action == "chats":
                 text = build_chats_menu_text(user_id, bot)
@@ -148,6 +148,9 @@ def register_callbacks(bot):
             _, mode, chat_id_text = call.data.split(":", 2)
             chat_id = int(chat_id_text)
             user_id = call.from_user.id
+            if mode not in MODE_NAMES:
+                bot.answer_callback_query(call.id, "Неизвестный режим")
+                return
             repositories.set_user_mode(chat_id, user_id, mode)
             bot.answer_callback_query(
                 call.id,
@@ -173,8 +176,16 @@ def register_callbacks(bot):
     @bot.callback_query_handler(func=lambda call: call.data.startswith("mute:"))
     def mute_callback(call):
         try:
-            _, duration, chat_id_text = call.data.split(":", 2)
-            chat_id = int(chat_id_text)
+            parts = call.data.split(":", 2)
+            if len(parts) != 3:
+                bot.answer_callback_query(call.id, "Неверный формат команды")
+                return
+            _, duration, chat_id_text = parts
+            try:
+                chat_id = int(chat_id_text)
+            except ValueError:
+                bot.answer_callback_query(call.id, "Неверный ID чата")
+                return
             user_id = call.from_user.id
             set_per_chat_mute(chat_id, user_id)
             bot.answer_callback_query(
