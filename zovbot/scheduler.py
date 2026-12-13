@@ -5,10 +5,10 @@ import time
 from apscheduler.schedulers.background import BackgroundScheduler
 from telebot import apihelper
 
-from zazyvala.config import WEEKLY_REMINDER_DAY, WEEKLY_REMINDER_HOUR
-from zazyvala.database import repositories
-from zazyvala.keyboards import settings_keyboard
-from zazyvala.services.settings_service import build_settings_text
+from zovbot.config import WEEKLY_REMINDER_DAY, WEEKLY_REMINDER_HOUR
+from zovbot.database import repositories
+from zovbot.keyboards import settings_keyboard
+from zovbot.services.settings_service import build_settings_text
 
 
 logger = logging.getLogger("zazyvala")

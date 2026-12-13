@@ -1,7 +1,7 @@
 import time
 
-from zazyvala.database import repositories
-from zazyvala.config import MUTE_DURATION_SEC
+from zovbot.database import repositories
+from zovbot.config import MUTE_DURATION_SEC
 
 
 def is_muted(chat_id, user_id):

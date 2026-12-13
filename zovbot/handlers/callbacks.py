@@ -1,8 +1,8 @@
 import logging
 import time
 
-from zazyvala.database import repositories
-from zazyvala.keyboards import (
+from zovbot.database import repositories
+from zovbot.keyboards import (
     back_to_menu_keyboard,
     chat_detail_keyboard,
     chat_list_keyboard,
@@ -11,8 +11,8 @@ from zazyvala.keyboards import (
     chats_menu_keyboard,
     settings_placeholder_keyboard,
 )
-from zazyvala.services.mute_service import set_per_chat_mute, set_global_mute
-from zazyvala.services.settings_service import (
+from zovbot.services.mute_service import set_per_chat_mute, set_global_mute
+from zovbot.services.settings_service import (
     MODE_NAMES,
     SETTINGS_TEXT,
     build_chats_menu_text,

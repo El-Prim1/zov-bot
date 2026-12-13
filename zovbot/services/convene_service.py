@@ -4,16 +4,16 @@ import time
 
 from telebot import apihelper
 
-from zazyvala.config import (
+from zovbot.config import (
     CHUNK_SIZE,
     CHUNK_DELAY_MIN,
     CHUNK_DELAY_MAX,
     CONVENE_COOLDOWN_SEC,
 )
-from zazyvala.database import repositories
-from zazyvala.services.mute_service import is_muted
-from zazyvala.services.notify_service import send_dm
-from zazyvala.utils.helpers import build_convene_text, format_mention, is_admin
+from zovbot.database import repositories
+from zovbot.services.mute_service import is_muted
+from zovbot.services.notify_service import send_dm
+from zovbot.utils.helpers import build_convene_text, format_mention, is_admin
 
 
 logger = logging.getLogger("zazyvala")

@@ -4,15 +4,15 @@ import logging
 
 from telebot import apihelper
 
-from zazyvala.database import repositories
-from zazyvala.keyboards import convene_dm_keyboard
+from zovbot.database import repositories
+from zovbot.keyboards import convene_dm_keyboard
 
 
 logger = logging.getLogger("zazyvala")
 
 
 def decide_who_gets_dm(chat_id, user_id):
-    from zazyvala.services.mute_service import is_muted
+    from zovbot.services.mute_service import is_muted
 
     if is_muted(chat_id, user_id):
         return False

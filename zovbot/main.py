@@ -8,13 +8,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from telebot import TeleBot
 
-from zazyvala.config import BOT_TOKEN
-from zazyvala.database.db import create_tables
-from zazyvala.handlers.callbacks import register_callbacks
-from zazyvala.handlers.dm_handlers import register_dm_handlers
-from zazyvala.handlers.group_handlers import register_group_handlers
-from zazyvala.scheduler import start_scheduler
-from zazyvala.utils.logger import setup_logger
+from zovbot.config import BOT_TOKEN
+from zovbot.database.db import create_tables
+from zovbot.handlers.callbacks import register_callbacks
+from zovbot.handlers.dm_handlers import register_dm_handlers
+from zovbot.handlers.group_handlers import register_group_handlers
+from zovbot.scheduler import start_scheduler
+from zovbot.utils.logger import setup_logger
 
 logger = setup_logger()
 

@@ -1,6 +1,6 @@
 from telebot import types
 
-from zazyvala.services.settings_service import MODE_NAMES
+from zovbot.services.settings_service import MODE_NAMES
 
 
 def main_menu_keyboard():
@@ -65,7 +65,7 @@ def chat_list_keyboard(user_chats):
 
 
 def chats_menu_keyboard(user_id, bot):
-    from zazyvala.services.settings_service import get_user_chats_with_titles
+    from zovbot.services.settings_service import get_user_chats_with_titles
 
     user_chats = get_user_chats_with_titles(user_id, bot)
     keyboard = types.InlineKeyboardMarkup(row_width=3)

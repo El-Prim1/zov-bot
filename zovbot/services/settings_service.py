@@ -5,7 +5,7 @@ from datetime import datetime
 
 from telebot import apihelper
 
-from zazyvala.database import repositories
+from zovbot.database import repositories
 
 
 logger = logging.getLogger("zazyvala")

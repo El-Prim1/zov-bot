@@ -2,18 +2,18 @@ import logging
 
 from telebot import types
 
-from zazyvala.database import repositories
-from zazyvala.keyboards import (
+from zovbot.database import repositories
+from zovbot.keyboards import (
     chats_menu_keyboard,
     main_menu_keyboard,
     settings_placeholder_keyboard,
 )
-from zazyvala.services.settings_service import (
+from zovbot.services.settings_service import (
     build_chats_menu_text,
     build_main_menu_text,
     SETTINGS_TEXT,
 )
-from zazyvala.services.mute_service import set_global_mute
+from zovbot.services.mute_service import set_global_mute
 
 
 logger = logging.getLogger("zazyvala")

@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-from zazyvala.config import DB_PATH
+from zovbot.config import DB_PATH
 
 
 def get_connection():

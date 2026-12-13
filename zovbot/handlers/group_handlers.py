@@ -3,11 +3,11 @@ import time
 
 from telebot import types
 
-from zazyvala.database import repositories
-from zazyvala.services.convene_service import convene, stop_convene
-from zazyvala.services.mute_service import clear_mute_on_message
-from zazyvala.services.mute_service import set_per_chat_mute
-from zazyvala.utils.helpers import is_admin
+from zovbot.database import repositories
+from zovbot.services.convene_service import convene, stop_convene
+from zovbot.services.mute_service import clear_mute_on_message
+from zovbot.services.mute_service import set_per_chat_mute
+from zovbot.utils.helpers import is_admin
 
 
 logger = logging.getLogger("zazyvala")

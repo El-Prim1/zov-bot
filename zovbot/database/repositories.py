@@ -1,6 +1,6 @@
 import time
 
-from zazyvala.database.db import get_connection
+from zovbot.database.db import get_connection
 
 
 def add_or_update_user(chat_id, user_id, username, first_name):
