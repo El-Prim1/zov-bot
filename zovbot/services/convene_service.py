@@ -17,7 +17,6 @@ from zovbot.utils.helpers import build_convene_text, format_mention, is_admin
 
 
 logger = logging.getLogger("zazyvala")
-state = {}
 
 
 def _is_flood_wait(exc):
@@ -37,10 +36,10 @@ def _extract_retry_after(exc):
 def stop_convene(chat_id, bot, user_id):
     if not is_admin(bot, chat_id, user_id):
         return "admin"
-    chat_state = state.get(chat_id)
+    chat_state = repositories.get_convene_state(chat_id)
     if not chat_state or not chat_state["active"]:
         return "inactive"
-    chat_state["stopped"] = True
+    repositories.update_convene_state(chat_id, stopped=True)
     return "stopped"
 
 
@@ -73,8 +72,8 @@ def convene(bot, message, reason=None):
         return
 
     repositories.set_convene_cooldown(chat_id, now)
-    chat_state = {"active": True, "stopped": False}
-    state[chat_id] = chat_state
+    started_at = int(time.time())
+    repositories.set_convene_state(chat_id, True, False, started_at)
     all_users = repositories.get_users_for_chat(chat_id)
     group_users = [
         user
@@ -105,7 +104,7 @@ def convene(bot, message, reason=None):
             )
         except Exception:
             logger.exception("Failed to send empty convene result")
-        chat_state["active"] = False
+        repositories.update_convene_state(chat_id, active=False)
     else:
         chunks = [
             group_users[index:index + CHUNK_SIZE]
@@ -113,12 +112,13 @@ def convene(bot, message, reason=None):
         ]
 
         for chunk in chunks:
-            if chat_state["stopped"]:
+            chat_state = repositories.get_convene_state(chat_id)
+            if chat_state and chat_state["stopped"]:
                 try:
                     bot.send_message(chat_id, "Созыв остановлен")
                 except Exception:
                     logger.exception("Failed to send stopped message")
-                chat_state["active"] = False
+                repositories.update_convene_state(chat_id, active=False)
                 return
 
             text = build_convene_text(
@@ -172,11 +172,9 @@ def convene(bot, message, reason=None):
                     logger.exception("Unexpected error sending convene chunk")
                     sent = True
 
-            if chat_state["stopped"]:
-                continue
             time.sleep(random.uniform(CHUNK_DELAY_MIN, CHUNK_DELAY_MAX))
 
-        chat_state["active"] = False
+        repositories.update_convene_state(chat_id, active=False)
     send_dm(
         bot,
         chat_id,

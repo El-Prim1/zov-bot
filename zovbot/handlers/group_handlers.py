@@ -68,6 +68,9 @@ def register_group_handlers(bot):
         )
 
         raw_text = (message.text or "").strip()
+        # Skip slash commands - they are handled by specific command handlers
+        if raw_text.startswith("/"):
+            return
         text = raw_text.lower()
         if text == "участники":
             count_users(bot, message)

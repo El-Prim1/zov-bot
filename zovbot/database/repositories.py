@@ -170,3 +170,41 @@ def set_convene_cooldown(chat_id, last_convene_at):
             """,
             (chat_id, last_convene_at),
         )
+
+
+def get_convene_state(chat_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT active, stopped, started_at FROM convene_state WHERE chat_id = ?",
+            (chat_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def set_convene_state(chat_id, active, stopped, started_at):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO convene_state (chat_id, active, stopped, started_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(chat_id) DO UPDATE SET
+                active = excluded.active,
+                stopped = excluded.stopped,
+                started_at = excluded.started_at
+            """,
+            (chat_id, int(active), int(stopped), started_at),
+        )
+
+
+def update_convene_state(chat_id, active=None, stopped=None):
+    with get_connection() as connection:
+        if active is not None:
+            connection.execute(
+                "UPDATE convene_state SET active = ? WHERE chat_id = ?",
+                (int(active), chat_id),
+            )
+        if stopped is not None:
+            connection.execute(
+                "UPDATE convene_state SET stopped = ? WHERE chat_id = ?",
+                (int(stopped), chat_id),
+            )

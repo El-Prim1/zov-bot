@@ -44,5 +44,12 @@ def create_tables():
                 chat_id INTEGER PRIMARY KEY,
                 last_convene_at INTEGER NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS convene_state (
+                chat_id INTEGER PRIMARY KEY,
+                active INTEGER NOT NULL DEFAULT 1,
+                stopped INTEGER NOT NULL DEFAULT 0,
+                started_at INTEGER NOT NULL
+            );
             """
         )
