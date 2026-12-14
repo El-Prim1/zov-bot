@@ -252,6 +252,37 @@ def register_group_handlers(bot):
 
     @bot.message_handler(
         chat_types=["group", "supergroup"],
+        content_types=["migrate_to_chat_id", "migrate_from_chat_id"],
+    )
+    def migrate_group(message):
+        if message.migrate_to_chat_id is not None:
+            old_chat_id = message.chat.id
+            new_chat_id = message.migrate_to_chat_id
+        elif message.migrate_from_chat_id is not None:
+            old_chat_id = message.migrate_from_chat_id
+            new_chat_id = message.chat.id
+        else:
+            return
+
+        repositories.migrate_chat_id(old_chat_id, new_chat_id)
+        logger.info(
+            "Migrated chat data from chat %s to chat %s",
+            old_chat_id,
+            new_chat_id,
+        )
+
+    @bot.my_chat_member_handler()
+    def bot_chat_membership_changed(update):
+        if update.chat.type not in ("group", "supergroup"):
+            return
+        if update.new_chat_member.status not in ("left", "kicked"):
+            return
+
+        repositories.remove_chat(update.chat.id)
+        logger.info("Removed stored data for chat %s after bot departure", update.chat.id)
+
+    @bot.message_handler(
+        chat_types=["group", "supergroup"],
         commands=["start"],
     )
     def start_in_group(message):

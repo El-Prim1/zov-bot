@@ -1,6 +1,7 @@
 import logging
 
-from telebot import types
+from requests.exceptions import RequestException
+from telebot import apihelper, types
 
 from zovbot.database import repositories
 from zovbot.keyboards import (
@@ -27,6 +28,30 @@ COMMANDS_TEXT = (
     "/unzov_all — не звать меня нигде 1 час\n"
     "/zovcommands — этот список\n\n"
 )
+
+
+def _remove_departed_user_chats(bot, user_id):
+    for chat in repositories.get_user_chats(user_id):
+        chat_id = chat["chat_id"]
+        try:
+            member = bot.get_chat_member(chat_id, user_id)
+        except (apihelper.ApiException, RequestException) as exc:
+            logger.warning(
+                "Could not verify user %s in chat %s; keeping saved chat: %s",
+                user_id,
+                chat_id,
+                exc,
+            )
+            continue
+
+        if member.status in ("left", "kicked"):
+            repositories.remove_user(chat_id, user_id)
+            logger.info(
+                "Removed user %s from saved chats after membership status %s in chat %s",
+                user_id,
+                member.status,
+                chat_id,
+            )
 
 
 def register_dm_handlers(bot):
@@ -64,6 +89,7 @@ def register_dm_handlers(bot):
     def menu(message):
         try:
             user_id = message.from_user.id
+            _remove_departed_user_chats(bot, user_id)
             chat_ids = [
                 chat["chat_id"]
                 for chat in repositories.get_user_chats(user_id)

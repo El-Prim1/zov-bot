@@ -27,6 +27,109 @@ def remove_user(chat_id, user_id):
         )
 
 
+def remove_chat(chat_id):
+    with get_connection() as connection:
+        connection.execute("DELETE FROM users WHERE chat_id = ?", (chat_id,))
+        connection.execute(
+            "DELETE FROM convene_cooldown WHERE chat_id = ?",
+            (chat_id,),
+        )
+        connection.execute(
+            "DELETE FROM convene_state WHERE chat_id = ?",
+            (chat_id,),
+        )
+        connection.execute(
+            "DELETE FROM global_mute_chat_exceptions WHERE chat_id = ?",
+            (chat_id,),
+        )
+
+
+def migrate_chat_id(old_chat_id, new_chat_id):
+    if old_chat_id == new_chat_id:
+        return
+
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO users (
+                chat_id, user_id, username, first_name, last_seen, mode, muted_until
+            )
+            SELECT ?, user_id, username, first_name, last_seen, mode, muted_until
+            FROM users
+            WHERE chat_id = ?
+            ON CONFLICT(chat_id, user_id) DO UPDATE SET
+                username = COALESCE(users.username, excluded.username),
+                first_name = CASE
+                    WHEN excluded.last_seen > users.last_seen
+                    THEN excluded.first_name
+                    ELSE users.first_name
+                END,
+                last_seen = MAX(users.last_seen, excluded.last_seen),
+                mode = CASE
+                    WHEN users.mode = 'both' THEN excluded.mode
+                    ELSE users.mode
+                END,
+                muted_until = MAX(users.muted_until, excluded.muted_until)
+            """,
+            (new_chat_id, old_chat_id),
+        )
+        connection.execute(
+            "DELETE FROM users WHERE chat_id = ?",
+            (old_chat_id,),
+        )
+        connection.execute(
+            """
+            INSERT INTO convene_cooldown (chat_id, last_convene_at)
+            SELECT ?, last_convene_at
+            FROM convene_cooldown
+            WHERE chat_id = ?
+            ON CONFLICT(chat_id) DO UPDATE SET
+                last_convene_at = MAX(
+                    convene_cooldown.last_convene_at,
+                    excluded.last_convene_at
+                )
+            """,
+            (new_chat_id, old_chat_id),
+        )
+        connection.execute(
+            "DELETE FROM convene_cooldown WHERE chat_id = ?",
+            (old_chat_id,),
+        )
+        connection.execute(
+            """
+            INSERT INTO convene_state (chat_id, active, stopped, started_at)
+            SELECT ?, active, stopped, started_at
+            FROM convene_state
+            WHERE chat_id = ?
+            ON CONFLICT(chat_id) DO UPDATE SET
+                active = MAX(convene_state.active, excluded.active),
+                stopped = MAX(convene_state.stopped, excluded.stopped),
+                started_at = CASE
+                    WHEN convene_state.active = 1 THEN convene_state.started_at
+                    ELSE excluded.started_at
+                END
+            """,
+            (new_chat_id, old_chat_id),
+        )
+        connection.execute(
+            "DELETE FROM convene_state WHERE chat_id = ?",
+            (old_chat_id,),
+        )
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO global_mute_chat_exceptions (user_id, chat_id)
+            SELECT user_id, ?
+            FROM global_mute_chat_exceptions
+            WHERE chat_id = ?
+            """,
+            (new_chat_id, old_chat_id),
+        )
+        connection.execute(
+            "DELETE FROM global_mute_chat_exceptions WHERE chat_id = ?",
+            (old_chat_id,),
+        )
+
+
 def get_users_for_chat(chat_id):
     with get_connection() as connection:
         rows = connection.execute(
