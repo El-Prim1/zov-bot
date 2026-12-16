@@ -1,6 +1,6 @@
 from telebot import types
 
-from zovbot.services.settings_service import MODE_NAMES
+from zovbot.services.settings_service import MODE_NAMES, paginate_chats
 
 
 def main_menu_keyboard():
@@ -43,56 +43,38 @@ def back_to_menu_keyboard():
     return keyboard
 
 
-def chat_list_keyboard(user_chats):
+def chats_menu_keyboard(user_chats, page=0):
+    page_chats, page, total_pages = paginate_chats(user_chats, page)
     keyboard = types.InlineKeyboardMarkup(row_width=1)
-    for chat in user_chats:
-        mode_name = MODE_NAMES.get(chat["mode"], "Везде")
-        suffix = " — {0}".format(mode_name)
-        title = chat["title"][: 64 - len(suffix)]
+
+    for chat in page_chats:
+        suffix = " — {0}".format(MODE_NAMES.get(chat["mode"], "Везде"))
+        title = chat["title"][: max(1, 64 - len(suffix))]
         keyboard.row(
             types.InlineKeyboardButton(
                 title + suffix,
                 callback_data="menu:chat:{0}".format(chat["chat_id"]),
             )
         )
-    keyboard.row(
-        types.InlineKeyboardButton(
-            "⬅️ Назад в меню",
-            callback_data="menu:back",
-        )
-    )
-    return keyboard
 
-
-def chats_menu_keyboard(user_id, bot):
-    from zovbot.services.settings_service import get_user_chats_with_titles
-
-    user_chats = get_user_chats_with_titles(user_id, bot)
-    keyboard = types.InlineKeyboardMarkup(row_width=3)
-    for chat in user_chats:
-        chat_id = chat["chat_id"]
-        mode_name = MODE_NAMES.get(chat["mode"], "Везде")
-        title = chat["title"][: 64 - len(mode_name) - 11]
-        keyboard.row(
-            types.InlineKeyboardButton(
-                "{0} — Режим: {1}".format(title, mode_name),
-                callback_data="menu:chat:{0}".format(chat_id),
+    if total_pages > 1:
+        navigation = []
+        if page > 0:
+            navigation.append(
+                types.InlineKeyboardButton(
+                    "⬅️ Назад",
+                    callback_data="menu:page:{0}".format(page - 1),
+                )
             )
-        )
-        keyboard.row(
-            types.InlineKeyboardButton(
-                "Везде",
-                callback_data="menu:mode:both:{0}".format(chat_id),
-            ),
-            types.InlineKeyboardButton(
-                "Только ЛС",
-                callback_data="menu:mode:dm_only:{0}".format(chat_id),
-            ),
-            types.InlineKeyboardButton(
-                "Только в чате",
-                callback_data="menu:mode:chat_only:{0}".format(chat_id),
-            ),
-        )
+        if page < total_pages - 1:
+            navigation.append(
+                types.InlineKeyboardButton(
+                    "Вперёд ➡️",
+                    callback_data="menu:page:{0}".format(page + 1),
+                )
+            )
+        keyboard.row(*navigation)
+
     keyboard.row(
         types.InlineKeyboardButton(
             "😴 Не звать меня 1 час",

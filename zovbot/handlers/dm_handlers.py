@@ -12,9 +12,14 @@ from zovbot.keyboards import (
 from zovbot.services.settings_service import (
     build_chats_menu_text,
     build_main_menu_text,
+    get_user_chats_with_titles,
     SETTINGS_TEXT,
 )
-from zovbot.services.mute_service import set_global_mute
+from zovbot.services.mute_service import (
+    GLOBAL_MUTE_CONFIRMATION_TEXT,
+    pin_global_mute_confirmation,
+    set_global_mute,
+)
 
 
 logger = logging.getLogger("zazyvala")
@@ -95,13 +100,11 @@ def register_dm_handlers(bot):
                 for chat in repositories.get_user_chats(user_id)
             ]
             logger.info("DM /menu requested by user %s; chat IDs: %s", user_id, chat_ids)
+            user_chats = get_user_chats_with_titles(user_id, bot)
             bot.reply_to(
                 message,
-                build_chats_menu_text(user_id, bot),
-                reply_markup=chats_menu_keyboard(
-                    user_id,
-                    bot,
-                ),
+                build_chats_menu_text(user_chats),
+                reply_markup=chats_menu_keyboard(user_chats),
                 disable_web_page_preview=True,
             )
         except Exception:
@@ -127,14 +130,15 @@ def register_dm_handlers(bot):
         commands=["unzov_all"],
     )
     def unzov_all(message):
-        set_global_mute(message.from_user.id)
-        logger.info("Global mute set for user %s", message.from_user.id)
+        user_id = message.from_user.id
+        muted_until = set_global_mute(user_id)
+        logger.info("Global mute set for user %s", user_id)
         try:
-            bot.reply_to(
+            sent = bot.reply_to(
                 message,
-                "Хорошо, не буду звать тебя нигде 1 час."
-                "Напиши любое сообщение в чате и ты снова будешь в реге.",
+                GLOBAL_MUTE_CONFIRMATION_TEXT,
             )
+            pin_global_mute_confirmation(bot, user_id, sent, muted_until)
         except Exception:
             logger.exception("Failed to send global mute confirmation")
 

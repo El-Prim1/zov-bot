@@ -21,6 +21,8 @@ MODE_NAMES = {
 
 SETTINGS_TEXT = "Настройки\n\nПока здесь доступны только режимы чатов."
 
+CHATS_PER_PAGE = 5
+
 
 def build_settings_text(user_id, bot):
     chats = repositories.get_user_chats(user_id)
@@ -69,20 +71,22 @@ def get_user_chat_with_title(user_id, chat_id, bot):
     return None
 
 
-def build_chats_menu_text(user_id, bot):
-    chats = get_user_chats_with_titles(user_id, bot)
+def paginate_chats(chats, page=0):
+    total_pages = max(1, (len(chats) + CHATS_PER_PAGE - 1) // CHATS_PER_PAGE)
+    page = max(0, min(page, total_pages - 1))
+    start = page * CHATS_PER_PAGE
+    return chats[start:start + CHATS_PER_PAGE], page, total_pages
+
+
+def build_chats_menu_text(chats, page=0):
     if not chats:
         return "У тебя пока нет чатов."
 
-    lines = ["Твои чаты и режимы:"]
-    for chat in chats:
-        lines.append(
-            "• {0} — Режим: {1}".format(
-                chat["title"],
-                MODE_NAMES.get(chat["mode"], "Везде"),
-            )
-        )
-    return "\n".join(lines)
+    _, page, total_pages = paginate_chats(chats, page)
+    text = "Выбери чат, чтобы настроить его:"
+    if total_pages > 1:
+        text += "\n\nСтраница {0} из {1}".format(page + 1, total_pages)
+    return text
 
 
 def build_main_menu_text():

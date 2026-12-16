@@ -5,13 +5,16 @@ from zovbot.database import repositories
 from zovbot.keyboards import (
     back_to_menu_keyboard,
     chat_detail_keyboard,
-    chat_list_keyboard,
     global_mute_confirmation_keyboard,
     main_menu_keyboard,
     chats_menu_keyboard,
     settings_placeholder_keyboard,
 )
-from zovbot.services.mute_service import set_per_chat_mute, set_global_mute
+from zovbot.services.mute_service import (
+    send_global_mute_confirmation,
+    set_per_chat_mute,
+    set_global_mute,
+)
 from zovbot.services.settings_service import (
     MODE_NAMES,
     SETTINGS_TEXT,
@@ -36,6 +39,21 @@ def _parse_chat_id(value):
         return None
 
 
+def _render_chats_menu(user_id, bot, page=0):
+    chats = get_user_chats_with_titles(user_id, bot)
+    return build_chats_menu_text(chats, page), chats_menu_keyboard(chats, page)
+
+
+def _chat_settings_text(chat, note=None):
+    text = "{0}: {1}".format(
+        chat["title"],
+        MODE_NAMES.get(chat["mode"], "Везде"),
+    )
+    if note:
+        text += "\n" + note
+    return text
+
+
 def register_callbacks(bot):
     @bot.callback_query_handler(func=lambda call: call.data.startswith("menu:"))
     def menu_callback(call):
@@ -58,9 +76,15 @@ def register_callbacks(bot):
             if action == "back":
                 text = build_main_menu_text()
                 keyboard = main_menu_keyboard()
-            elif action == "chats":
-                text = build_chats_menu_text(user_id, bot)
-                keyboard = chats_menu_keyboard(user_id, bot)
+            elif action in ("chats", "page"):
+                page = 0
+                if action == "page" and len(parts) == 3:
+                    try:
+                        page = int(parts[2])
+                    except ValueError:
+                        bot.answer_callback_query(call.id, "Неверный номер страницы")
+                        return
+                text, keyboard = _render_chats_menu(user_id, bot, page)
             elif action == "chat" and len(parts) == 3:
                 selected_chat_id = _parse_chat_id(parts[2])
                 selected_chat = (
@@ -69,15 +93,10 @@ def register_callbacks(bot):
                     else None
                 )
                 if selected_chat is None:
-                    chats = get_user_chats_with_titles(user_id, bot)
-                    text = "Выбери чат:" if chats else "У тебя еще нет чатов."
-                    keyboard = chat_list_keyboard(chats)
+                    text, keyboard = _render_chats_menu(user_id, bot)
                     answer_text = "Чат не найден."
                 else:
-                    text = "{0} / Текущий: {1}".format(
-                        selected_chat["title"],
-                        MODE_NAMES.get(selected_chat["mode"], "Везде"),
-                    )
+                    text = _chat_settings_text(selected_chat)
                     keyboard = chat_detail_keyboard(selected_chat_id)
             elif action == "mode" and len(parts) == 4:
                 _, _, mode, selected_chat_id_text = parts
@@ -91,8 +110,9 @@ def register_callbacks(bot):
                     bot.answer_callback_query(call.id, "Чат или режим не найден")
                     return
                 repositories.set_user_mode(selected_chat_id, user_id, mode)
-                text = build_chats_menu_text(user_id, bot)
-                keyboard = chats_menu_keyboard(user_id, bot)
+                updated_chat = get_user_chat_with_title(user_id, selected_chat_id, bot)
+                text = _chat_settings_text(updated_chat)
+                keyboard = chat_detail_keyboard(selected_chat_id)
                 answer_text = "Установлен новый режим."
             elif action == "mute_chat" and len(parts) == 3:
                 selected_chat_id = _parse_chat_id(parts[2])
@@ -105,22 +125,18 @@ def register_callbacks(bot):
                     bot.answer_callback_query(call.id, "Чат не найден")
                     return
                 set_per_chat_mute(selected_chat_id, user_id)
-                text = "{0} / Текущий: {1}\nНе звать здесь 1 час.".format(
-                    selected_chat["title"],
-                    MODE_NAMES.get(selected_chat["mode"], "Везде"),
-                )
+                text = _chat_settings_text(selected_chat, "Не звать здесь 1 час.")
                 keyboard = chat_detail_keyboard(selected_chat_id)
                 answer_text = "Не буду звать тебя здесь 1 час"
             elif action == "mute":
                 text = "Сделать паузу на 1 час повсюду?"
                 keyboard = global_mute_confirmation_keyboard()
             elif action == "mute_yes":
-                set_global_mute(user_id)
-                text = (
-                    "Окей, на 1 час — полная тишина везде. "
-                    "Если захотите вернуться раньше — напишите в любой чат."
-                )
+                muted_until = set_global_mute(user_id)
+                send_global_mute_confirmation(bot, user_id, muted_until)
+                text = "Глобальный мьют включён."
                 keyboard = back_to_menu_keyboard()
+                answer_text = "Глобальный мьют включён на 1 час"
             elif action == "settings":
                 text = SETTINGS_TEXT
                 keyboard = settings_placeholder_keyboard()
@@ -207,14 +223,15 @@ def register_callbacks(bot):
     @bot.callback_query_handler(func=lambda call: call.data == "global_mute")
     def global_mute_callback(call):
         try:
-            set_global_mute(call.from_user.id)
+            muted_until = set_global_mute(call.from_user.id)
+            send_global_mute_confirmation(bot, call.from_user.id, muted_until)
             bot.answer_callback_query(
                 call.id,
-                "Не буду звать тебя нигде 1 час",
+                "Глобальный мьют включён на 1 час",
             )
             bot.edit_message_text(
                 call.message.text
-                + "\nВы отключены на 1 час везде.",
+                + "\nГлобальный мьют включён.",
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,
                 reply_markup=call.message.reply_markup,

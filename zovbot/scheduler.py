@@ -1,6 +1,7 @@
 import logging
 import random
 import time
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -13,6 +14,58 @@ from zovbot.services.settings_service import build_settings_text
 
 
 logger = logging.getLogger("zazyvala")
+
+_scheduler = None
+
+
+def _unpin_global_mute(bot, user_id, chat_id, message_id):
+    pin = repositories.get_global_mute_pin(user_id)
+    if not pin or pin["message_id"] != message_id:
+        return
+    try:
+        bot.unpin_chat_message(chat_id, message_id)
+    except apihelper.ApiTelegramException as exc:
+        logger.warning("Failed to unpin global mute message for user %s: %s", user_id, exc)
+    except Exception:
+        logger.exception("Unexpected error unpinning global mute message for user %s", user_id)
+    repositories.delete_global_mute_pin(user_id)
+
+
+def schedule_global_mute_unpin(bot, user_id, chat_id, message_id, muted_until):
+    if _scheduler is None or not _scheduler.running:
+        logger.warning(
+            "Scheduler is not running; global mute pin for user %s will be restored on restart",
+            user_id,
+        )
+        return
+    _scheduler.add_job(
+        _unpin_global_mute,
+        "date",
+        run_date=datetime.fromtimestamp(muted_until, tz=ZoneInfo(SCHEDULER_TIMEZONE)),
+        args=[bot, user_id, chat_id, message_id],
+        id="global_mute_unpin:{0}".format(user_id),
+        replace_existing=True,
+    )
+
+
+def _restore_global_mute_pins(bot):
+    now = int(time.time())
+    for pin in repositories.get_pending_global_mute_pins():
+        if pin["muted_until"] <= now:
+            _unpin_global_mute(
+                bot,
+                pin["user_id"],
+                pin["chat_id"],
+                pin["message_id"],
+            )
+        else:
+            schedule_global_mute_unpin(
+                bot,
+                pin["user_id"],
+                pin["chat_id"],
+                pin["message_id"],
+                pin["muted_until"],
+            )
 
 
 def _send_weekly_reminders(bot):
@@ -38,7 +91,9 @@ def _send_weekly_reminders(bot):
 
 
 def start_scheduler(bot):
+    global _scheduler
     scheduler = BackgroundScheduler(timezone=ZoneInfo(SCHEDULER_TIMEZONE))
+    _scheduler = scheduler
     weekday = {
         "monday": "mon",
         "tuesday": "tue",
@@ -57,14 +112,17 @@ def start_scheduler(bot):
         args=[bot],
     )
     scheduler.start()
+    _restore_global_mute_pins(bot)
     logger.info("Scheduler started with timezone %s", SCHEDULER_TIMEZONE)
     return scheduler
 
 
 def stop_scheduler(scheduler):
+    global _scheduler
     if scheduler:
         try:
             scheduler.shutdown(wait=True)
             logger.info("Scheduler stopped")
         except Exception:
             logger.exception("Error stopping scheduler")
+    _scheduler = None

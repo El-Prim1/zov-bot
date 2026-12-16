@@ -265,6 +265,50 @@ def is_global_mute_cleared_for_chat(user_id, chat_id):
     return row is not None
 
 
+def set_global_mute_pin(user_id, chat_id, message_id, muted_until):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO global_mute_pins (user_id, chat_id, message_id, muted_until)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                chat_id = excluded.chat_id,
+                message_id = excluded.message_id,
+                muted_until = excluded.muted_until
+            """,
+            (user_id, chat_id, message_id, muted_until),
+        )
+
+
+def get_global_mute_pin(user_id):
+    with get_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT chat_id, message_id, muted_until
+            FROM global_mute_pins
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def get_pending_global_mute_pins():
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT user_id, chat_id, message_id, muted_until FROM global_mute_pins"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def delete_global_mute_pin(user_id):
+    with get_connection() as connection:
+        connection.execute(
+            "DELETE FROM global_mute_pins WHERE user_id = ?",
+            (user_id,),
+        )
+
+
 def add_dm_user(user_id):
     with get_connection() as connection:
         connection.execute(

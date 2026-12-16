@@ -57,5 +57,12 @@ def create_tables():
                 stopped INTEGER NOT NULL DEFAULT 0,
                 started_at INTEGER NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS global_mute_pins (
+                user_id INTEGER PRIMARY KEY,
+                chat_id INTEGER NOT NULL,
+                message_id INTEGER NOT NULL,
+                muted_until INTEGER NOT NULL
+            );
             """
         )
