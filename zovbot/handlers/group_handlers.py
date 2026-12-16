@@ -83,7 +83,7 @@ def register_group_handlers(bot):
             return
         chat_id = message.chat.id
         user = message.from_user
-        clear_mute_on_message(chat_id, user.id)
+        clear_mute_on_message(bot, chat_id, user.id)
         repositories.add_or_update_user(
             chat_id,
             user.id,

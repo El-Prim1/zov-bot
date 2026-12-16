@@ -1,0 +1,16 @@
+[Unit]
+Description=ZovBot Telegram Bot
+After=network.target
+
+[Service]
+Type=simple
+# Укажите абсолютный путь к корню проекта:
+WorkingDirectory=/opt/ZovBot
+# Укажите путь к venv-интерпретатору и к main.py:
+ExecStart=/opt/ZovBot/venv/bin/python /opt/ZovBot/zovbot/main.py
+Restart=always
+RestartSec=10
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target

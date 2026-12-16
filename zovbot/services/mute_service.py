@@ -3,13 +3,17 @@ import time
 
 from zovbot.database import repositories
 from zovbot.config import MUTE_DURATION_SEC
-from zovbot.scheduler import schedule_global_mute_unpin
+from zovbot.scheduler import cancel_global_mute_unpin, schedule_global_mute_unpin
 
 
 logger = logging.getLogger("zazyvala")
 
 GLOBAL_MUTE_CONFIRMATION_TEXT = (
-    "Глобальный мьют установлен на 1 час. "
+    "Глобальный мьют установлен на 1 час."
+)
+
+GLOBAL_MUTE_DISABLED_TEXT = (
+    "Глобальный мьют отключён."
 )
 
 
@@ -73,7 +77,27 @@ def set_global_mute(user_id):
     return muted_until
 
 
-def clear_mute_on_message(chat_id, user_id):
+def disable_global_mute(bot, user_id):
+    pin = repositories.get_global_mute_pin(user_id)
+    if pin:
+        try:
+            bot.unpin_chat_message(pin["chat_id"], pin["message_id"])
+        except Exception:
+            logger.exception("Failed to unpin global mute message for user %s", user_id)
+        repositories.delete_global_mute_pin(user_id)
+    cancel_global_mute_unpin(user_id)
+    repositories.clear_global_mute(user_id)
+    try:
+        bot.send_message(
+            user_id,
+            GLOBAL_MUTE_DISABLED_TEXT,
+            disable_web_page_preview=True,
+        )
+    except Exception:
+        logger.exception("Failed to send global mute disabled notice to %s", user_id)
+
+
+def clear_mute_on_message(bot, chat_id, user_id):
     repositories.clear_mute(chat_id, user_id)
     if repositories.get_global_mute(user_id) > int(time.time()):
-        repositories.clear_global_mute_for_chat(user_id, chat_id)
+        disable_global_mute(bot, user_id)

@@ -4,6 +4,7 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from apscheduler.jobstores.base import JobLookupError
 from apscheduler.schedulers.background import BackgroundScheduler
 from telebot import apihelper
 
@@ -46,6 +47,17 @@ def schedule_global_mute_unpin(bot, user_id, chat_id, message_id, muted_until):
         id="global_mute_unpin:{0}".format(user_id),
         replace_existing=True,
     )
+
+
+def cancel_global_mute_unpin(user_id):
+    if _scheduler is None or not _scheduler.running:
+        return
+    try:
+        _scheduler.remove_job("global_mute_unpin:{0}".format(user_id))
+    except JobLookupError:
+        pass
+    except Exception:
+        logger.exception("Failed to cancel global mute unpin job for user %s", user_id)
 
 
 def _restore_global_mute_pins(bot):
